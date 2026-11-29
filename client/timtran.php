@@ -6,8 +6,6 @@ if (Auth::laAdminSinhVien()) {   // Tài khoản quản trị không tham gia th
 }
 
 
-
-
 $maND = Auth::clientId();   // Khách xem được môn/kỳ thi; vào hàng đợi và đề xuất môn cần đăng nhập
 $pdo  = Database::pdo();
 
@@ -101,8 +99,23 @@ if (isset($_GET['ajax_ready_accept']) || isset($_POST['ajax_ready_accept'])) {
     header('Cache-Control: no-store');
     $tranId = (int) ($_POST['tran'] ?? $_GET['tran'] ?? 0);
     if ($maND !== null && $tranId > 0) {
-        $pdo->prepare("UPDATE NGUOICHOITRANDAU SET TrangThaiThamGia = 'Đang chơi', LanHoatDongCuoi = NOW(3) WHERE MaTran = ? AND MaND = ?")
-            ->execute([$tranId, $maND]);
+        $st = $pdo->prepare(
+            "SELECT t.TrangThai,
+                    TIMESTAMPDIFF(SECOND, (SELECT MIN(x.LanHoatDongCuoi) FROM NGUOICHOITRANDAU x WHERE x.MaTran = t.MaTran), NOW(3)) AS Giay
+               FROM TRANDAU t
+               JOIN NGUOICHOITRANDAU n ON n.MaTran = t.MaTran AND n.MaND = ?
+              WHERE t.MaTran = ?"
+        );
+        $st->execute([$maND, $tranId]);
+        $r = $st->fetch();
+        if (!$r || $r['TrangThai'] !== 'Đã ghép' || (int) $r['Giay'] > GhepDoi::THOI_GIAN_SAN_SANG) {
+            echo json_encode(['ok' => false, 'hetHan' => true]);
+            exit;
+        }
+        $pdo->prepare(
+            "UPDATE NGUOICHOITRANDAU SET TrangThaiThamGia = 'Đang chơi', LanHoatDongCuoi = NOW(3)
+              WHERE MaTran = ? AND MaND = ? AND TrangThaiThamGia = 'Chưa vào'"
+        )->execute([$tranId, $maND]);
         echo json_encode(['ok' => true, 'toiSanSang' => true]);
         exit;
     }
@@ -276,7 +289,7 @@ function layDuLieuShowdown(PDO $pdo, int $maTran, int $maND): array
     $trangThaiTran = $players[0]['TrangThaiTran'] ?? 'Đã ghép';
 
     $giayTuLucTao = max(0, (int) ($players[0]['GiayTuLucTao'] ?? 0));
-    $conLai = max(0, 10 - $giayTuLucTao);
+    $conLai = max(0, GhepDoi::THOI_GIAN_SAN_SANG - $giayTuLucTao);
 
     // Cả hai người chơi đã sẵn sàng: bắt đầu trận
     if ($toiSanSang && $doiThuSanSang) {
@@ -324,30 +337,20 @@ function layDuLieuShowdown(PDO $pdo, int $maTran, int $maND): array
         ];
     }
 
-    // Quá 10s Ready Check: xử phạt AFK người chưa xác nhận và hoàn hàng đợi ưu tiên
-    if ($giayTuLucTao >= 11 && $trangThaiTran === 'Đã ghép') {
-        if (!$toiSanSang) {
-            AfkPenalty::phat($maND, 180);
-        }
-        if (!$doiThuSanSang && !$laBot && $doiThuND > 0) {
-            AfkPenalty::phat($doiThuND, 180);
-        }
-
-        // Đưa người đã xác nhận trở lại hàng đợi ưu tiên
-        if ($toiSanSang) {
-            GhepDoi::vaoHangUuTien($pdo, $maND, (int) $players[0]['MaMon'], (int) $players[0]['MaLoaiKT'], (int) ($toiPlayer['EloMon'] ?? 1000));
-        }
-
-        GhepDoi::huyTran($pdo, $maTran, 'Hủy do không vào phòng');
-
-        if (!$toiSanSang) {
-            return [
-                'coTran'       => false,
-                'afkPhat'      => true,
-                'thoiGianPhat' => 180,
-                'thongBao'     => 'Bạn đã không xác nhận sẵn sàng đúng giờ! Tài khoản bị tạm khóa tìm trận trong 3 phút.'
-            ];
-        } else {
+    // Quá hạn Ready Check: máy chủ chốt phạt AFK và hủy trận (chỉ chạy một lần)
+    if ($trangThaiTran === 'Đã ghép' && $giayTuLucTao >= GhepDoi::THOI_GIAN_SAN_SANG + 1) {
+        $kq = GhepDoi::xuLyHetHanSanSang($pdo, $maTran);
+        if ($kq !== null) {
+            if (in_array($maND, $kq['afk'], true)) {
+                $giayPhat = (int) ($kq['phatGiay'][$maND] ?? PhatAfk::THOI_GIAN_PHAT_MAC_DINH);
+                return [
+                    'coTran'       => false,
+                    'afkPhat'      => true,
+                    'thoiGianPhat' => $giayPhat,
+                    'thongBao'     => 'Bạn đã không xác nhận sẵn sàng đúng giờ! Tài khoản bị tạm khóa tìm trận trong '
+                        . PhatAfk::dinhDangThoiGian($giayPhat) . '.'
+                ];
+            }
             return [
                 'coTran'    => false,
                 'dangCho'   => true,
@@ -641,6 +644,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $thongBao = flashTT();
+$afkTT = $maND !== null ? AfkPenalty::kiemTra((int) $maND) : ['biPhat' => false, 'conLai' => 0];
 
 // Kiểm tra trạng thái đang chờ trong hàng đợi
 $dangCho = null;
@@ -662,7 +666,20 @@ if ($maND !== null) {
     }
     $maTranDangCo = GhepDoi::tranDangCo($pdo, $maND);
     if ($maTranDangCo !== null) {
-        redirect(BASE_URL . '/client/phong.php?tran=' . $maTranDangCo);
+        if (!GhepDoi::dangChoSanSang($pdo, $maTranDangCo)) {
+            redirect(BASE_URL . '/client/phong.php?tran=' . $maTranDangCo);
+        }
+        // Giữ ở sảnh để hoàn tất xác nhận sẵn sàng: dựng lại khung radar từ dữ liệu trận
+        $st = $pdo->prepare(
+            'SELECT t.MaMon, m.TenMon, k.TenLoaiKT, n.EloTruoc AS EloTaiThoiDiemCho, 0 AS DaCho
+               FROM TRANDAU t
+               JOIN MONHOC m ON m.MaMon = t.MaMon
+               JOIN LOAIKYTHI k ON k.MaLoaiKT = t.MaLoaiKT
+               JOIN NGUOICHOITRANDAU n ON n.MaTran = t.MaTran AND n.MaND = ?
+              WHERE t.MaTran = ?'
+        );
+        $st->execute([$maND, $maTranDangCo]);
+        $dangCho = $st->fetch() ?: $dangCho;
     }
 }
 
@@ -1101,6 +1118,15 @@ $tatCaTuong = LoLChampions::DANH_SACH;
     </div>
 
   <?php else: ?>
+    <?php if ($afkTT['biPhat']): ?>
+      <div class="afk-banner" id="afkBanner" role="alert" data-con-lai="<?= (int) $afkTT['conLai'] ?>">
+        <span class="afk-banner-icon">⛔</span>
+      <div>
+        <strong>Bạn đang bị tạm khóa tìm trận xếp hạng</strong>
+        <span>Lý do: <?= e($afkTT['lyDo'] ?? 'Vi phạm quy định chống AFK') ?>. Mở lại sau <b id="afkBannerTime"><?= sprintf('%02d:%02d', intdiv((int) $afkTT['conLai'], 60), (int) $afkTT['conLai'] % 60) ?></b>.</span>
+      </div>
+      </div>
+    <?php endif; ?>
     <?php
     // Danh sách môn đang mở
     $dsMon = $pdo->query("SELECT MaMon, TenMon FROM MONHOC WHERE TrangThai = 'Đang mở' ORDER BY TenMon")->fetchAll();
@@ -1562,7 +1588,7 @@ $tatCaTuong = LoLChampions::DANH_SACH;
                 <?php else: ?>
                   <?php $coThe = array_filter($dsKT, fn($k) => $k['SoCau'] >= $soCau); ?>
                   <div class="deck-single-action-row">
-                    <button type="submit" form="formVaoHang" class="btn-quick-match vip-pro-btn" id="btnSubmitQuickMatch" <?= $coThe ? '' : 'disabled' ?>>
+                    <button type="submit" form="formVaoHang" class="btn-quick-match vip-pro-btn" id="btnSubmitQuickMatch" <?= ($coThe && !$afkTT['biPhat']) ? '' : 'disabled' ?>>
                       <span class="btn-light-sweep"></span>
                       <span class="btn-sword-svg" id="ctaBtnIcon">
                         <svg viewBox="0 0 24 24" width="24" height="24" fill="none">

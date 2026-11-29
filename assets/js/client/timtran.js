@@ -1703,13 +1703,30 @@
     rcModal.style.display = 'flex';
     document.body.classList.add('modal-open');
 
-    var remainSec = 10;
+    var remainSec = (data.conLai !== undefined) ? Math.max(0, parseInt(data.conLai, 10) || 0) : 10;
     var userAccepted = !!data.toiSanSang;
     var oppAccepted = !!data.doiThuSanSang;
     var fullDash = 326.7; // 2 * PI * 52
+    if (rcTimerDigits) rcTimerDigits.textContent = remainSec;
     if (rcTimerBar) {
       rcTimerBar.style.strokeDasharray = fullDash;
-      rcTimerBar.style.strokeDashoffset = '0';
+      rcTimerBar.style.strokeDashoffset = fullDash * (1 - (remainSec / 10));
+    }
+
+    if (userAccepted) {
+      if (btnRcAccept) {
+        btnRcAccept.disabled = true;
+        btnRcAccept.classList.remove('pulse-anim');
+        btnRcAccept.classList.add('is-accepted');
+      }
+      if (btnRcText) btnRcText.textContent = '✓ BẠN ĐÃ SẴN SÀNG';
+      if (rcStatusChipYou) {
+        rcStatusChipYou.textContent = 'ĐÃ SẴN SÀNG ✓';
+        rcStatusChipYou.classList.add('chip-ready');
+      }
+      if (rcCheckYou) rcCheckYou.classList.add('is-active');
+    } else if (btnRcText) {
+      btnRcText.textContent = 'CHẤP NHẬN TRANH HÙNG (' + remainSec + 's)';
     }
 
     if (oppAccepted) {
@@ -1720,10 +1737,22 @@
       if (rcCheckOpp) rcCheckOpp.classList.add('is-active');
     }
 
+    var fallbackReloadTimer = null;
+
+    function veLaiSanh(msg) {
+      if (logLine2 && msg) {
+        logLine2.innerHTML = '<span class="log-bullet" style="background:#F59E0B;"></span> <strong>' + msg + '</strong>';
+      }
+      setTimeout(function () {
+        window.location.reload();
+      }, 1500);
+    }
+
     function checkBothAccepted() {
       if (userAccepted && oppAccepted) {
         clearInterval(rcInterval);
         clearInterval(rcSyncPoller);
+        clearTimeout(fallbackReloadTimer);
         setTimeout(function () {
           startVsShowdown(data);
         }, 500);
@@ -1753,7 +1782,14 @@
       fetch('timtran.php?ajax_ready_accept=1', {
         method: 'POST',
         body: fd
-      }).catch(function () {});
+      })
+        .then(function (r) { return r.json(); })
+        .then(function (res) {
+          if (!res.ok && res.hetHan) {
+            // Hết hạn: giữ trạng thái chờ, poller sẽ nhận kết quả afkPhat
+          }
+        })
+        .catch(function () {});
 
       checkBothAccepted();
     }
@@ -1773,23 +1809,37 @@
           if (syncData.afkPhat) {
             clearInterval(rcInterval);
             clearInterval(rcSyncPoller);
+            clearTimeout(fallbackReloadTimer);
             alert(syncData.thongBao || 'Bạn bị phạt tạm cấm tìm trận do không bấm sẵn sàng (AFK)!');
             window.location.href = 'timtran.php';
             return;
           }
-          if (syncData.doiThuAfk) {
+          if (syncData.caHaiSanSang) {
             clearInterval(rcInterval);
             clearInterval(rcSyncPoller);
+            clearTimeout(fallbackReloadTimer);
+            startVsShowdown(data);
+            return;
+          }
+          if (syncData.doiThuAfk || (!syncData.coTran && syncData.dangCho)) {
+            clearInterval(rcInterval);
+            clearInterval(rcSyncPoller);
+            clearTimeout(fallbackReloadTimer);
             rcModal.style.display = 'none';
             document.body.classList.remove('modal-open');
-            var radarCard = document.getElementById('radarCard');
-            if (radarCard) {
-              radarCard.style.opacity = '1';
-              radarCard.style.pointerEvents = 'auto';
+            var radarCardEl = document.getElementById('radarCard');
+            if (radarCardEl) {
+              radarCardEl.style.opacity = '1';
+              radarCardEl.style.pointerEvents = 'auto';
             }
-            if (logLine2) {
-              logLine2.innerHTML = '<span class="log-bullet" style="background:#F59E0B;"></span> <strong>Đối thủ bỏ lỡ Ready Check! Đang ưu tiên tìm đối thủ mới...</strong>';
-            }
+            veLaiSanh(syncData.thongBao || 'Đối thủ bỏ lỡ xác nhận! Đã đưa bạn lại hàng đợi ưu tiên...');
+            return;
+          }
+          if (!syncData.coTran) {
+            clearInterval(rcInterval);
+            clearInterval(rcSyncPoller);
+            clearTimeout(fallbackReloadTimer);
+            window.location.reload();
             return;
           }
           if (syncData.doiThuSanSang && !oppAccepted) {
@@ -1802,18 +1852,13 @@
             try { playOpponentAcceptedSound(); } catch (err) {}
             checkBothAccepted();
           }
-          if (syncData.caHaiSanSang) {
-            clearInterval(rcInterval);
-            clearInterval(rcSyncPoller);
-            startVsShowdown(data);
-          }
         })
         .catch(function () {});
     }, 1000);
 
     var rcInterval = setInterval(function () {
-      remainSec--;
-      if (rcTimerDigits) rcTimerDigits.textContent = Math.max(0, remainSec);
+      remainSec = Math.max(0, remainSec - 1);
+      if (rcTimerDigits) rcTimerDigits.textContent = remainSec;
       if (rcTimerBar) {
         var offset = fullDash * (1 - (remainSec / 10));
         rcTimerBar.style.strokeDashoffset = offset;
@@ -1824,25 +1869,17 @@
 
       if (remainSec <= 0) {
         clearInterval(rcInterval);
-        clearInterval(rcSyncPoller);
-        // Hết 10s chưa bấm sẵn sàng thì gọi ajax_check để xử lý phạt AFK
-        if (!userAccepted) {
-          fetch('timtran.php?ajax_check=1')
-            .then(function (r) { return r.json(); })
-            .then(function (res) {
-              if (res.afkPhat) {
-                alert(res.thongBao || 'Bạn bị phạt tạm cấm tìm trận do không bấm sẵn sàng (AFK)!');
-                window.location.href = 'timtran.php';
-              } else {
-                startVsShowdown(data);
-              }
-            })
-            .catch(function () {
-              window.location.href = 'timtran.php';
-            });
-        } else {
-          startVsShowdown(data);
+        if (!userAccepted && btnRcAccept) {
+          btnRcAccept.disabled = true;
+          btnRcAccept.classList.remove('pulse-anim');
         }
+        if (btnRcText) {
+          btnRcText.textContent = userAccepted ? '✓ Đang chờ đối thủ...' : 'Hết thời gian xác nhận';
+        }
+        // Bảo hiểm nếu kết nối chập chờn
+        fallbackReloadTimer = setTimeout(function () {
+          window.location.reload();
+        }, 8000);
       }
     }, 1000);
   };
@@ -1932,4 +1969,17 @@
       }, 350);
     }, 2500);
   }
+})();
+
+// Đếm ngược thời gian bị khóa tìm trận do AFK
+(function () {
+  var banner = document.getElementById('afkBanner');
+  if (!banner) { return; }
+  var con = parseInt(banner.getAttribute('data-con-lai'), 10) || 0;
+  var oTime = document.getElementById('afkBannerTime');
+  var t = setInterval(function () {
+    con--;
+    if (con <= 0) { clearInterval(t); window.location.reload(); return; }
+    if (oTime) { oTime.textContent = String(Math.floor(con / 60)).padStart(2, '0') + ':' + String(con % 60).padStart(2, '0'); }
+  }, 1000);
 })();

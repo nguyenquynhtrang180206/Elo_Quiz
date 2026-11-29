@@ -20,7 +20,7 @@ class BaoMatMatKhau
         'Eloquiz', 'Eloquiz123', 'Eloquiz@123', 'Quizup123', 'Quizup@123'
     ];
 
-    /** Băm mật khẩu (ưu tiên Argon2id, fallback Bcrypt cost 12). */
+    /** Băm mật khẩu. */
     public static function hash(string $password): string
     {
         if (defined('PASSWORD_ARGON2ID')) {

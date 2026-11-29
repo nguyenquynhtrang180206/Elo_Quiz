@@ -16,6 +16,17 @@ if (!$st->fetchColumn()) {
     redirect(BASE_URL . '/client/timtran.php');
 }
 
+// Trận xếp hạng chưa qua bước xác nhận sẵn sàng thì quay lại sảnh để xác nhận
+if (GhepDoi::dangChoSanSang($pdo, $maTran)) {
+    $st = $pdo->prepare("SELECT 1 FROM NGUOICHOITRANDAU WHERE MaTran = ? AND MaND = ? AND TrangThaiThamGia = 'Đang chơi'");
+    $st->execute([$maTran, $maND]);
+    $st2 = $pdo->prepare("SELECT COUNT(*) FROM NGUOICHOITRANDAU WHERE MaTran = ? AND TrangThaiThamGia = 'Chưa vào'");
+    $st2->execute([$maTran]);
+    if (!$st->fetchColumn() || (int) $st2->fetchColumn() > 0) {
+        redirect(BASE_URL . '/client/timtran.php');
+    }
+}
+
 GhepDoi::vaoPhong($pdo, $maTran, $maND);
 
 $st = $pdo->prepare(

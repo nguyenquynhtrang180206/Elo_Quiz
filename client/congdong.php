@@ -952,8 +952,6 @@ require __DIR__ . '/layout/header.php';
         </ul>
         <p class="cd-hh-ghichu">
           <svg viewBox="0 0 16 16" width="14" height="14" fill="#FDE047" style="vertical-align: -2px; margin-right: 4px;" aria-hidden="true"><path d="M8 1.5a4.5 4.5 0 00-4.5 4.5c0 1.8 1.1 3.3 2.7 4v1.5h3.6V10c1.6-.7 2.7-2.2 2.7-4A4.5 4.5 0 008 1.5zM6 13h4v1H6z"/></svg>
-          <em>Mẹo: Rê chuột vào huy hiệu bất kỳ để xem chi tiết điểm Elo, tên bộ môn và số trận đã đấu.</em>
-        </p>
         <p class="cd-hh-actions">
           <a class="btn" href="<?= e(BASE_URL) ?>/client/timtran.php">
             <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="vertical-align: -2px; margin-right: 4px;" aria-hidden="true"><path d="M2.5 13.5l4-4M13.5 2.5l-4 4M2.5 2.5l11 11"/></svg>

@@ -4,6 +4,7 @@
 class ThiDau
 {
     public const DEM_NGUOC_GIAY = 3;   // đếm ngược trước khi câu 1 hiện, để hai người bắt đầu gần như cùng lúc
+    private const SO_CAU_HET_GIO_LIEN_TIEP_AFK = 3;
 
     private static function khoaTran(PDO $pdo, int $maTran): ?string
     {
@@ -74,6 +75,57 @@ class ThiDau
         )->execute([$maTran]);
     }
 
+    // Xử thua do bỏ trận hoặc treo máy và phạt AFK nếu là trận xếp hạng PvP
+    private static function xuThuaBoTran(PDO $pdo, int $maTran, int $maNDThua, string $lyDoPhat): void
+    {
+        self::chotVaTaoBu($pdo, $maTran);
+        self::capNhatDiemCaHai($pdo, $maTran);
+
+        $pdo->prepare("UPDATE NGUOICHOITRANDAU SET TrangThaiThamGia = 'Bỏ trận', KetQua = 'Thua' WHERE MaTran = ? AND MaND = ?")
+            ->execute([$maTran, $maNDThua]);
+        $pdo->prepare("UPDATE NGUOICHOITRANDAU SET TrangThaiThamGia = 'Đã xong', KetQua = 'Thắng' WHERE MaTran = ? AND MaND <> ?")
+            ->execute([$maTran, $maNDThua]);
+        $pdo->prepare("UPDATE TRANDAU SET TrangThai = 'Kết thúc', LyDoKetThuc = 'Đối thủ bỏ trận (xử thua)', ThoiGianKetThuc = NOW(3) WHERE MaTran = ?")
+            ->execute([$maTran]);
+        Elo::capNhatSauTran($pdo, $maTran);
+        self::congExpSauTran($pdo, $maTran);
+
+        // Chỉ phạt AFK ở trận xếp hạng người thật (không phạt đấu Bot hoặc phòng PIN)
+        if (!GhepDoi::laBot($pdo, $maNDThua) && !GhepDoi::laTranPhongPin($pdo, $maTran)) {
+            $st = $pdo->prepare('SELECT MaND FROM NGUOICHOITRANDAU WHERE MaTran = ? AND MaND <> ? LIMIT 1');
+            $st->execute([$maTran, $maNDThua]);
+            $doiThu = (int) $st->fetchColumn();
+            if ($doiThu > 0 && !GhepDoi::laBot($pdo, $doiThu)) {
+                PhatAfk::phat($maNDThua, null, $lyDoPhat);
+            }
+        }
+    }
+
+    // Kiểm tra người chơi đã hết giờ N câu gần nhất liên tiếp chưa
+    private static function daHetGioLienTiep(PDO $pdo, int $maTran, int $maND, int $soCau): bool
+    {
+        $limit = max(1, $soCau);
+        $st = $pdo->prepare(
+            "SELECT t.TrangThai
+               FROM CHITIETTRALOI t
+               JOIN CAUHOITRANDAU c ON c.MaTran = t.MaTran AND c.MaCauHoi = t.MaCauHoi
+              WHERE t.MaTran = ? AND t.MaND = ? AND t.TrangThai IN ('Đã trả lời', 'Hết giờ')
+              ORDER BY c.ThuTu DESC
+              LIMIT {$limit}"
+        );
+        $st->execute([$maTran, $maND]);
+        $rows = $st->fetchAll(PDO::FETCH_COLUMN);
+        if (count($rows) < $limit) {
+            return false;
+        }
+        foreach ($rows as $tt) {
+            if ($tt !== 'Hết giờ') {
+                return false;
+            }
+        }
+        return true;
+    }
+
     // Quá hạn mất kết nối thì xử thua; cả hai cùng mất kết nối thì hủy trận, không đổi Elo
     private static function kiemTraBoTran(PDO $pdo, int $maTran): void
     {
@@ -88,22 +140,14 @@ class ThiDau
         if (!$mat) {
             return;
         }
-        self::chotVaTaoBu($pdo, $maTran);
-        self::capNhatDiemCaHai($pdo, $maTran);
         if (count($mat) >= 2) {
+            self::chotVaTaoBu($pdo, $maTran);
+            self::capNhatDiemCaHai($pdo, $maTran);
             $pdo->prepare("UPDATE TRANDAU SET TrangThai = 'Hủy', LyDoKetThuc = 'Hủy do lỗi hệ thống', ThoiGianKetThuc = NOW(3) WHERE MaTran = ?")
                 ->execute([$maTran]);
             return;
         }
-        $thua = (int) $mat[0];
-        $pdo->prepare("UPDATE NGUOICHOITRANDAU SET TrangThaiThamGia = 'Bỏ trận', KetQua = 'Thua' WHERE MaTran = ? AND MaND = ?")
-            ->execute([$maTran, $thua]);
-        $pdo->prepare("UPDATE NGUOICHOITRANDAU SET TrangThaiThamGia = 'Đã xong', KetQua = 'Thắng' WHERE MaTran = ? AND MaND <> ?")
-            ->execute([$maTran, $thua]);
-        $pdo->prepare("UPDATE TRANDAU SET TrangThai = 'Kết thúc', LyDoKetThuc = 'Đối thủ bỏ trận (xử thua)', ThoiGianKetThuc = NOW(3) WHERE MaTran = ?")
-            ->execute([$maTran]);
-        Elo::capNhatSauTran($pdo, $maTran);
-        self::congExpSauTran($pdo, $maTran);
+        self::xuThuaBoTran($pdo, $maTran, (int) $mat[0], 'Thoát trận hoặc mất kết nối quá thời gian quy định');
     }
 
     // Cả hai đã xong mọi câu thì kết thúc trận và tính Elo
@@ -166,6 +210,10 @@ class ThiDau
             self::chotHetGio($pdo, $maTran, $maND, (int) $dong['MaCauHoi'], (int) $dong['ThoiGianQuyDinh']);
             self::capNhatDiem($pdo, $maTran, $maND);
             $dong = null;
+            if (!GhepDoi::laBot($pdo, $maND) && self::daHetGioLienTiep($pdo, $maTran, $maND, self::SO_CAU_HET_GIO_LIEN_TIEP_AFK)) {
+                self::xuThuaBoTran($pdo, $maTran, $maND, 'Treo máy không trả lời 3 câu liên tiếp trong trận');
+                return;
+            }
         }
         if ($dong) {
             return;

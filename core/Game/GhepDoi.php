@@ -1,6 +1,6 @@
 <?php
 // Ghép đôi hàng đợi và tạo trận đấu.
-// Khóa dòng chờ theo MaND tăng dần để tránh deadlock khi nhiều người gọi cùng lúc (chạy được trên MariaDB).
+// Khóa dòng chờ theo MaND tăng dần để tránh deadlock khi nhiều người gọi cùng lúc.
 
 class GhepDoi
 {
@@ -291,7 +291,7 @@ class GhepDoi
             $maKia  = (int) $kia['MaND'];
             $eloKia = (int) $kia['EloTaiThoiDiemCho'];
 
-            // Khóa dòng chờ theo MaND tăng dần để tránh deadlock và không cần SKIP LOCKED trên MariaDB
+            // Khóa dòng chờ theo MaND tăng dần để tránh deadlock 
             $pdo->beginTransaction();
             $st = $pdo->prepare(
                 'SELECT MaND, MaMon, MaLoaiKT FROM HANGDOIGHEPDOI WHERE MaND IN (?, ?) ORDER BY MaND FOR UPDATE'
@@ -545,6 +545,99 @@ class GhepDoi
                 ThoiGianVaoHang = DATE_SUB(NOW(), INTERVAL 30 SECOND)'
         );
         $st->execute([$maND, $maMon, $maLoaiKT, $elo]);
+    }
+
+    public const THOI_GIAN_SAN_SANG = 10; // giây Ready Check
+
+    /** Trận được tạo từ phòng thách đấu PIN (không dùng Ready Check). */
+    public static function laTranPhongPin(PDO $pdo, int $maTran): bool
+    {
+        $st = $pdo->prepare('SELECT 1 FROM PHONGTHACHDAU WHERE MaTran = ? LIMIT 1');
+        $st->execute([$maTran]);
+        return (bool) $st->fetchColumn();
+    }
+
+    /** Trận xếp hạng đang ở bước xác nhận sẵn sàng (Đã ghép, không phải phòng PIN). */
+    public static function dangChoSanSang(PDO $pdo, int $maTran): bool
+    {
+        $st = $pdo->prepare('SELECT TrangThai FROM TRANDAU WHERE MaTran = ?');
+        $st->execute([$maTran]);
+        return $st->fetchColumn() === 'Đã ghép' && !self::laTranPhongPin($pdo, $maTran);
+    }
+
+    /**
+     * Chốt Ready Check khi quá hạn: phạt người chưa xác nhận, hủy trận, đưa người đã xác nhận về hàng đợi ưu tiên.
+     * Khóa TRANDAU FOR UPDATE nên chỉ chạy 1 lần dù hai bên cùng poll.
+     * @return array{afk: int[], sanSang: int[]}|null
+     */
+    public static function xuLyHetHanSanSang(PDO $pdo, int $maTran): ?array
+    {
+        $pdo->beginTransaction();
+        try {
+            $st = $pdo->prepare('SELECT TrangThai, MaMon, MaLoaiKT FROM TRANDAU WHERE MaTran = ? FOR UPDATE');
+            $st->execute([$maTran]);
+            $tran = $st->fetch();
+            if (!$tran || $tran['TrangThai'] !== 'Đã ghép' || self::laTranPhongPin($pdo, $maTran)) {
+                $pdo->commit();
+                return null;
+            }
+
+            $st = $pdo->prepare('SELECT TIMESTAMPDIFF(SECOND, MIN(LanHoatDongCuoi), NOW(3)) FROM NGUOICHOITRANDAU WHERE MaTran = ?');
+            $st->execute([$maTran]);
+            $giay = (int) $st->fetchColumn();
+            if ($giay < self::THOI_GIAN_SAN_SANG + 1) {
+                $pdo->commit();
+                return null;
+            }
+
+            $maMon    = (int) $tran['MaMon'];
+            $maLoaiKT = (int) $tran['MaLoaiKT'];
+
+            $st = $pdo->prepare(
+                'SELECT n.MaND, n.TrangThaiThamGia, COALESCE(e.DiemElo, n.EloTruoc) AS Elo
+                   FROM NGUOICHOITRANDAU n
+                   LEFT JOIN ELOMONHOC e ON e.MaND = n.MaND AND e.MaMon = ?
+                  WHERE n.MaTran = ?'
+            );
+            $st->execute([$maMon, $maTran]);
+            $rows = $st->fetchAll();
+
+            $afk     = [];
+            $sanSang = [];
+            foreach ($rows as $r) {
+                $id = (int) $r['MaND'];
+                if (self::laBot($pdo, $id) || $r['TrangThaiThamGia'] === 'Đang chơi') {
+                    $sanSang[$id] = (int) $r['Elo'];
+                } else {
+                    $afk[] = $id;
+                }
+            }
+
+            if (!$afk) {
+                $pdo->commit();
+                return null;
+            }
+
+            $phatGiay = [];
+            foreach ($afk as $id) {
+                $phatGiay[$id] = PhatAfk::phat($id);
+            }
+            self::huyTran($pdo, $maTran, 'Hủy do không vào phòng');
+            $pdo->commit();
+
+            foreach ($sanSang as $id => $elo) {
+                if (!self::laBot($pdo, $id)) {
+                    self::vaoHangUuTien($pdo, $id, $maMon, $maLoaiKT, $elo);
+                }
+            }
+
+            return ['afk' => $afk, 'sanSang' => array_keys($sanSang), 'phatGiay' => $phatGiay];
+        } catch (Throwable $ex) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            throw $ex;
+        }
     }
 
     /** Tạo trận đấu 1v1 trực tiếp giữa 2 người chơi (dùng cho phòng thách đấu). */
