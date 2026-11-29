@@ -5325,3 +5325,13 @@ input.vip-mon-search-input:focus,
 .afk-banner strong { display: block; color: #FFFFFF; margin-bottom: 2px; }
 .afk-banner b { color: #FCA5A5; font-variant-numeric: tabular-nums; }
 .afk-banner-icon { font-size: 22px; line-height: 1; }
+
+/* Khung mã QR phòng thách đấu PIN */
+.pin-qr-box { display: flex; align-items: center; gap: 16px; margin-top: 12px; padding: 14px 16px; border: 1px solid rgba(16, 185, 129, 0.35); border-radius: 12px; background: rgba(6, 78, 59, 0.22); }
+.pin-qr-frame { width: 148px; height: 148px; flex-shrink: 0; background: #FFFFFF; padding: 6px; border-radius: 10px; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35); display: flex; align-items: center; justify-content: center; }
+.pin-qr-frame svg { width: 100%; height: 100%; display: block; }
+.pin-qr-meta { display: flex; flex-direction: column; gap: 6px; text-align: left; }
+.pin-qr-meta strong { color: #FFFFFF; font-size: 0.92rem; }
+.pin-qr-meta span { color: #CBD5E1; font-size: 0.78rem; line-height: 1.4; }
+.btn-download-qr { align-self: flex-start; margin-top: 4px; }
+@media (max-width: 520px) { .pin-qr-box { flex-direction: column; text-align: center; } .pin-qr-meta { align-items: center; text-align: center; } .btn-download-qr { align-self: center; } }

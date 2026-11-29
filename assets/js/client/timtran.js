@@ -728,6 +728,9 @@
   var pinWaitMsg = document.getElementById('pinWaitMsg');
   var btnCopyPinCode = document.getElementById('btnCopyPinCode');
   var btnCopyPinLink = document.getElementById('btnCopyPinLink');
+  var pinQrCanvas = document.getElementById('pinQrCanvas');
+  var btnDownloadPinQr = document.getElementById('btnDownloadPinQr');
+  var currentQrUrl = '';
   var btnCancelPinRoom = document.getElementById('btnCancelPinRoom');
   var inputPinCode = document.getElementById('inputPinCode');
   var btnActionJoinRoom = document.getElementById('btnActionJoinRoom');
@@ -773,6 +776,16 @@
     if (pinCreateInitial) pinCreateInitial.style.display = 'none';
     if (pinCreateActive) pinCreateActive.style.display = 'block';
     if (displayPinCode) displayPinCode.textContent = pin;
+    if (pinQrCanvas && window.QrSvg) {
+      var qrBase = pinCreateActive ? pinCreateActive.getAttribute('data-qr-base-url') : '';
+      currentQrUrl = (qrBase ? (qrBase.replace(/\/+$/, '') + '/client/timtran.php') : window.location.href.split('?')[0])
+        + '?phong=' + encodeURIComponent(pin);
+      try {
+        pinQrCanvas.innerHTML = window.QrSvg.toSvg(currentQrUrl, 148);
+      } catch (err) {
+        pinQrCanvas.innerHTML = '';
+      }
+    }
     if (pinActiveMatchInfo) {
       pinActiveMatchInfo.textContent = '📚 ' + (tenMon || 'Phòng đấu riêng') + (tenKT ? ' • ' + tenKT : '');
     }
@@ -794,6 +807,8 @@
       if (pinRemainSec <= 0) {
         stopPinTimers();
         currentRoomPin = null;
+        currentQrUrl = '';
+        if (pinQrCanvas) pinQrCanvas.innerHTML = '';
         if (pinCreateActive) pinCreateActive.style.display = 'none';
         if (pinCreateInitial) pinCreateInitial.style.display = 'block';
         if (pinCreateErrorNotice) {
@@ -960,6 +975,13 @@
   }
 
   // Hủy phòng thách đấu
+  if (btnDownloadPinQr) {
+    btnDownloadPinQr.addEventListener('click', function () {
+      if (!currentQrUrl || !window.QrSvg) return;
+      window.QrSvg.downloadPng(currentQrUrl, 'quizup-pin-' + (currentRoomPin || 'qr') + '.png', 360);
+    });
+  }
+
   if (btnCancelPinRoom) {
     btnCancelPinRoom.addEventListener('click', function () {
       if (!currentRoomPin) return;
@@ -969,6 +991,8 @@
 
       stopPinTimers();
       currentRoomPin = null;
+      currentQrUrl = '';
+      if (pinQrCanvas) pinQrCanvas.innerHTML = '';
       if (pinCreateActive) pinCreateActive.style.display = 'none';
       if (pinCreateInitial) pinCreateInitial.style.display = 'block';
     });

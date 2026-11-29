@@ -59,9 +59,10 @@
   var btnDebuffSuongMu = document.getElementById('btnDebuffSuongMu');
   var btnDebuffDongBang = document.getElementById('btnDebuffDongBang');
 
-  var MAX_HP = 1000;
-  var myCurrentHp = 1000;
-  var oppCurrentHp = 1000;
+  var MAX_HP = 1500;
+  var myCurrentHp = 1500;
+  var oppCurrentHp = 1500;
+  var hpSynced = false;
   var myCurrentMana = 0;
   var oppCurrentMana = 0;
   var prevOppScore = 0;
@@ -639,9 +640,8 @@
       btn.className = 'quiz-skill-btn' + (keyChar === 'R' ? ' ult-btn' : '');
       btn.dataset.dapAnId = d.id;
 
-      // Kỹ năng Dr. Zomboss (Nuốt 1 đáp án sai trong 3 câu đầu)
-      var devouredIdx = (c.thuTu % c.dapAn.length);
-      if (myChampBuff === 'eliminate_wrong' && c.thuTu <= 3 && c.dapAn.length > 2 && idx === devouredIdx) {
+      // Kỹ năng Dr. Zomboss (Nuốt 1 đáp án sai do máy chủ chọn)
+      if (c.daNuot && Number(d.id) === Number(c.daNuot)) {
         btn.classList.add('zomboss-devoured');
         btn.disabled = true;
         btn.title = 'Tiến Sĩ Zomboss đã nuốt chửng đáp án sai này!';
@@ -682,6 +682,20 @@
   }
 
   window.addEventListener('keydown', function (e) {
+    var tag = e.target && e.target.tagName ? e.target.tagName.toUpperCase() : '';
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+
+    // Phím tắt [1][2][3] tung chiêu phá rối ngay khi đủ 100% Nộ
+    if (e.key === '1' || e.key === '2' || e.key === '3') {
+      var sbBtns = [btnDebuffLocXoay, btnDebuffSuongMu, btnDebuffDongBang];
+      var targetBtn = sbBtns[parseInt(e.key, 10) - 1];
+      if (targetBtn && !targetBtn.disabled) {
+        e.preventDefault();
+        targetBtn.click();
+      }
+      return;
+    }
+
     if (daGui || !cauHienTai || nutDapAn.length === 0) return;
     var k = e.key.toUpperCase();
     var idx = SKILL_KEYS.indexOf(k);
@@ -754,13 +768,13 @@
           }
         });
 
+        var lastDmg = 0;
         if (r.dung) {
           var conLaiSec = Math.max(0, (hanChot - Date.now()) / 1000);
           var elapsedSec = (thoiGianQuyDinh || 15) - conLaiSec;
           var isSpeedCrit = (myChampBuff === 'fast_queue' && elapsedSec <= 3);
-          var dmg = (r.diem || 10) * 10;
-          if (isBaronRound) dmg *= 2;
-          if (isSpeedCrit) dmg = Math.round(dmg * 1.5);
+          var dmg = Math.round((r.diem || 100) * (isBaronRound ? 1.25 : 1) * (isSpeedCrit ? 1.15 : 1));
+          lastDmg = dmg;
           var isCrit = (killstreakCount >= 2 || isBaronRound || isSpeedCrit);
 
           oppCurrentHp = Math.max(0, oppCurrentHp - dmg);
@@ -780,7 +794,7 @@
 
           handleKillstreak(true);
         } else {
-          myCurrentHp = Math.max(0, myCurrentHp - 50);
+          myCurrentHp = Math.max(0, myCurrentHp - 40);
           updateHpDisplay();
 
           if (myStunStars) {
@@ -788,7 +802,7 @@
             setTimeout(function () { myStunStars.style.display = 'none'; }, 1200);
           }
           triggerHitShake(false);
-          spawnDamagePopup(false, r.hetGio ? 'HẾT GIỜ! -50 HP' : 'SAI LẦM! -50 HP', false);
+          spawnDamagePopup(false, r.hetGio ? 'HẾT GIỜ! -40 HP' : 'SAI LẦM! -40 HP', false);
           playWrongSound();
 
           handleKillstreak(false);
@@ -807,8 +821,8 @@
             ? 'BẪY THÀNH CÔNG (NGÀY ĐẢO NGƯỢC)!'
             : 'XUẤT CHIÊU CHÍNH XÁC!';
           var successDesc = (currentDotBien && currentDotBien.id === 'dao_nguoc')
-            ? 'Đã chọn đáp án SAI chuẩn xác! Đối thủ chịu <strong>-' + ((r.diem || 10) * 10 * (isBaronRound ? 2 : 1)) + ' HP</strong> sát thương!'
-            : 'Đòn tấn công chuẩn xác! Đối thủ chịu <strong>-' + ((r.diem || 10) * 10 * (isBaronRound ? 2 : 1)) + ' HP</strong> sát thương!';
+            ? 'Đã chọn đáp án SAI chuẩn xác! Đối thủ chịu <strong>-' + lastDmg + ' HP</strong> sát thương!'
+            : 'Đòn tấn công chuẩn xác! Đối thủ chịu <strong>-' + lastDmg + ' HP</strong> sát thương!';
 
           banner.innerHTML =
             '<div class="reveal-header">' +
@@ -863,6 +877,14 @@
       return;
     }
 
+    if (!hpSynced && d.tong) {
+      hpSynced = true;
+      MAX_HP = d.tong * 150;
+      myCurrentHp = MAX_HP;
+      oppCurrentHp = MAX_HP;
+      updateHpDisplay();
+    }
+
     // Đồng bộ Đột Biến Không Gian
     if (d.dotBien) {
       currentDotBien = d.dotBien;
@@ -896,7 +918,7 @@
       var diffScore = currentOppScore - prevOppScore;
       prevOppScore = currentOppScore;
 
-      var oppDmg = diffScore * 10;
+      var oppDmg = Math.round(diffScore);
       myCurrentHp = Math.max(0, myCurrentHp - oppDmg);
       oppCurrentMana = Math.min(100, oppCurrentMana + 25);
       updateHpDisplay();

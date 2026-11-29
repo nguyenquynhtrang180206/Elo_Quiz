@@ -37,6 +37,13 @@ class Elo
         $b = (int) $ds[1]['MaND'];
         $kq = [$a => (string) $ds[0]['KetQua'], $b => (string) $ds[1]['KetQua']];
 
+        // Chống cày Elo ảo qua phòng PIN: quá 2 trận/24h cùng cặp chỉ đấu giao hữu, giữ nguyên Elo
+        if (ThachDau::vuotGioiHanEloCungCap($pdo, $maTran, $a, $b)) {
+            $pdo->prepare('UPDATE NGUOICHOITRANDAU SET EloSau = EloTruoc WHERE MaTran = ?')
+                ->execute([$maTran]);
+            return;
+        }
+
         // Tạo dòng Elo nếu chưa có rồi khóa theo thứ tự MaND tăng dần tránh deadlock
         $khoiTao = max(0, Config::int('ELO_KHOI_TAO', 1000));
         $ins = $pdo->prepare('INSERT IGNORE INTO ELOMONHOC (MaND, MaMon, DiemElo) VALUES (?, ?, ?)');
@@ -69,19 +76,21 @@ class Elo
         );
         $upTran = $pdo->prepare('UPDATE NGUOICHOITRANDAU SET EloTruoc = ?, EloSau = ? WHERE MaTran = ? AND MaND = ?');
 
-        // Nhận diện hiệu ứng bùa lợi từ Đấu Thần PvZ đang xuất trận
-        $champId = $_SESSION['tuong_chon'] ?? 'sunflower';
-        $champInfo = LoLChampions::layTuong($champId);
-        $buffLoai = $champInfo['buffLoai'] ?? '';
-        $currentLoggedND = (int) ($_SESSION['user']['MaND'] ?? 0);
+        // Đọc tướng đã chọn của từng người chơi từ CSDL để áp dụng bùa lợi Elo chính xác cho cả hai bên
+        $stTuong = $pdo->prepare('SELECT MaND, TuongChon FROM NGUOIDUNG WHERE MaND IN (?, ?)');
+        $stTuong->execute([$a, $b]);
+        $tuongCua = [];
+        foreach ($stTuong->fetchAll() as $rT) {
+            $tuongCua[(int) $rT['MaND']] = (string) ($rT['TuongChon'] ?? 'sunflower');
+        }
 
         foreach ([$a => $b, $b => $a] as $minh => $doiThu) {
             $k    = $cu[$minh]['soTran'] < $nguong ? $kMoi : $kCu;   // dưới ngưỡng số trận dùng K lớn
             $moi  = self::tinhMoi($cu[$minh]['elo'], $cu[$doiThu]['elo'], $diemS[$kq[$minh]], $k);
             $eloC = $cu[$minh]['elo'];
 
-            // Áp dụng bùa Đấu Thần PvZ cho người chơi đang đăng nhập
-            if ($minh === $currentLoggedND) {
+            if (!GhepDoi::laBot($pdo, $minh)) {
+                $buffLoai = LoLChampions::layTuong($tuongCua[$minh] ?? 'sunflower')['buffLoai'] ?? '';
                 $delta = $moi - $eloC;
                 // Sunflower (+20% Elo khi chiến thắng)
                 if ($buffLoai === 'bonus_elo' && $kq[$minh] === 'Thắng' && $delta > 0) {
@@ -91,7 +100,7 @@ class Elo
                 // Wall-nut (Giảm 50% lượng Elo bị trừ khi thua trận)
                 elseif ($buffLoai === 'elo_shield' && $kq[$minh] === 'Thua' && $delta < 0) {
                     $delta = (int) round($delta * 0.50);
-                    $moi = $eloC + $delta;
+                    $moi = max(0, $eloC + $delta);
                 }
             }
 

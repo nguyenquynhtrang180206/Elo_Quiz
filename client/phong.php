@@ -233,7 +233,7 @@ require __DIR__ . '/layout/header.php';
               <div class="bar-container hp-bar-wrap">
                 <div class="bar-label-row">
                   <span class="bar-title">HP</span>
-                  <span class="bar-val" id="myHpVal">1000 / 1000</span>
+                  <span class="bar-val" id="myHpVal">1500 / 1500</span>
                 </div>
                 <div class="bar-track">
                   <div class="bar-fill hp-fill-blue" id="myHpBar" style="width: 100%;"></div>
@@ -296,7 +296,7 @@ require __DIR__ . '/layout/header.php';
               <div class="bar-container hp-bar-wrap">
                 <div class="bar-label-row">
                   <span class="bar-title">HP</span>
-                  <span class="bar-val" id="oppHpVal">1000 / 1000</span>
+                  <span class="bar-val" id="oppHpVal">1500 / 1500</span>
                 </div>
                 <div class="bar-track">
                   <div class="bar-fill hp-fill-red" id="oppHpBar" style="width: 100%;"></div>
@@ -321,6 +321,50 @@ require __DIR__ . '/layout/header.php';
       <!-- Giữ lại phần tử ẩn đồng bộ điểm qua API -->
       <div id="tiendo" class="live-score-ticker" style="display: none;"></div>
 
+      <!-- Bảng chiêu phá rối đối thủ đặt ngay trên câu hỏi -->
+      <div class="sabotage-deck-container" id="sabotageDeck">
+        <div class="sabotage-deck-header">
+          <div class="deck-title">
+            <span class="deck-icon">⚡</span> PHÁ RỐI ĐỐI THỦ
+          </div>
+          <div class="rage-meter-box">
+            <span class="rage-title">NỘ:</span>
+            <div class="rage-bar-outer">
+              <div class="rage-bar-inner" id="rageBarInner" style="width: 0%;"></div>
+            </div>
+            <span class="rage-val-num" id="rageValNum">0%</span>
+          </div>
+        </div>
+        <div class="sabotage-cards-row">
+          <button type="button" class="sabotage-action-btn" id="btnDebuffLocXoay" data-type="loc_xoay" disabled title="[Phím 1] Tích đủ 100% Nộ: Đảo lộn vị trí các phím bấm của đối thủ trong 4 giây!">
+            <span class="btn-sb-icon">🌪️</span>
+            <div class="btn-sb-info">
+              <span class="btn-sb-name"><kbd class="btn-sb-key">1</kbd> Lốc Xoáy</span>
+              <span class="btn-sb-tip">Đảo phím 4s</span>
+            </div>
+            <span class="btn-sb-cost">100% NỘ</span>
+          </button>
+
+          <button type="button" class="sabotage-action-btn" id="btnDebuffSuongMu" data-type="suong_mu" disabled title="[Phím 2] Tích đủ 100% Nộ: Phun khói mù che kín câu hỏi của đối thủ trong 3.5 giây!">
+            <span class="btn-sb-icon">🌫️</span>
+            <div class="btn-sb-info">
+              <span class="btn-sb-name"><kbd class="btn-sb-key">2</kbd> Màn Sương Mù</span>
+              <span class="btn-sb-tip">Che mờ 3.5s</span>
+            </div>
+            <span class="btn-sb-cost">100% NỘ</span>
+          </button>
+
+          <button type="button" class="sabotage-action-btn" id="btnDebuffDongBang" data-type="dong_bang" disabled title="[Phím 3] Tích đủ 100% Nộ: Đóng băng nút bấm khiến đối thủ tê liệt trong 1.5 giây!">
+            <span class="btn-sb-icon">🧊</span>
+            <div class="btn-sb-info">
+              <span class="btn-sb-name"><kbd class="btn-sb-key">3</kbd> Băng Hàn</span>
+              <span class="btn-sb-tip">Đóng băng 1.5s</span>
+            </div>
+            <span class="btn-sb-cost">100% NỘ</span>
+          </button>
+        </div>
+      </div>
+
       <!-- Khung câu hỏi -->
       <div class="arena-question-console card" id="consoleCard">
         <div class="pet-corner tl"></div><div class="pet-corner tr"></div>
@@ -335,51 +379,7 @@ require __DIR__ . '/layout/header.php';
       </div>
 
       <div class="hotkey-hint-bar">
-        <span>⌨️ <strong>MẸO CHIẾN ĐẤU:</strong> Bấm phím <strong>[Q]</strong>, <strong>[W]</strong>, <strong>[E]</strong>, <strong>[R]</strong> trên bàn phím để tung chiêu nhanh như chớp!</span>
-      </div>
-
-      <!-- Bảng chiêu phá rối đối thủ -->
-      <div class="sabotage-deck-container" id="sabotageDeck">
-        <div class="sabotage-deck-header">
-          <div class="deck-title">
-            <span class="deck-icon">⚡</span> CHIÊU TRÒ PHÁ RỐI ĐỐI THỦ
-          </div>
-          <div class="rage-meter-box">
-            <span class="rage-title">NĂNG LƯỢNG NỘ:</span>
-            <div class="rage-bar-outer">
-              <div class="rage-bar-inner" id="rageBarInner" style="width: 0%;"></div>
-            </div>
-            <span class="rage-val-num" id="rageValNum">0%</span>
-          </div>
-        </div>
-        <div class="sabotage-cards-row">
-          <button type="button" class="sabotage-action-btn" id="btnDebuffLocXoay" data-type="loc_xoay" disabled title="Tích đủ 100% Nộ để dùng: Đảo lộn vị trí các phím bấm của đối thủ trong 4 giây!">
-            <span class="btn-sb-icon">🌪️</span>
-            <div class="btn-sb-info">
-              <span class="btn-sb-name">Lốc Xoáy</span>
-              <span class="btn-sb-tip">Đảo phím đối thủ 4s</span>
-            </div>
-            <span class="btn-sb-cost">100% NỘ</span>
-          </button>
-
-          <button type="button" class="sabotage-action-btn" id="btnDebuffSuongMu" data-type="suong_mu" disabled title="Tích đủ 100% Nộ để dùng: Phun khói mù che kín câu hỏi của đối thủ trong 3.5 giây!">
-            <span class="btn-sb-icon">🌫️</span>
-            <div class="btn-sb-info">
-              <span class="btn-sb-name">Màn Sương Mù</span>
-              <span class="btn-sb-tip">Che mờ câu hỏi 3.5s</span>
-            </div>
-            <span class="btn-sb-cost">100% NỘ</span>
-          </button>
-
-          <button type="button" class="sabotage-action-btn" id="btnDebuffDongBang" data-type="dong_bang" disabled title="Tích đủ 100% Nộ để dùng: Đóng băng nút bấm khiến đối thủ tê liệt trong 1.5 giây!">
-            <span class="btn-sb-icon">🧊</span>
-            <div class="btn-sb-info">
-              <span class="btn-sb-name">Băng Hàn</span>
-              <span class="btn-sb-tip">Tê liệt nút bấm 1.5s</span>
-            </div>
-            <span class="btn-sb-cost">100% NỘ</span>
-          </button>
-        </div>
+        <span>⌨️ <strong>MẸO CHIẾN ĐẤU:</strong> Bấm phím <strong>[Q]</strong>, <strong>[W]</strong>, <strong>[E]</strong>, <strong>[R]</strong> để chọn đáp án và <strong>[1]</strong>, <strong>[2]</strong>, <strong>[3]</strong> để tung chiêu phá rối!</span>
       </div>
     </div>
 

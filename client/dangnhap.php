@@ -2,6 +2,18 @@
 // Cổng đăng nhập chung cho Sinh viên và Quản trị viên (tự động phân quyền)
 require_once __DIR__ . '/../core/bootstrap.php';
 
+// Đọc mã PIN phòng thách đấu chờ vào sau khi đăng nhập (nếu còn hạn 10 phút)
+$pendingPin = '';
+if (!empty($_SESSION['pending_pin']) && is_array($_SESSION['pending_pin'])) {
+    $pCode = (string) ($_SESSION['pending_pin']['pin'] ?? '');
+    $pTime = (int) ($_SESSION['pending_pin']['time'] ?? 0);
+    if (preg_match('/^\d{6}$/', $pCode) && (time() - $pTime) <= 600) {
+        $pendingPin = $pCode;
+    } else {
+        unset($_SESSION['pending_pin']);
+    }
+}
+
 // Ưu tiên xử lý nếu đang chờ OTP 2FA của Admin
 $dangCho2FA = !empty($_SESSION['admin_2fa_pending'])
     && time() <= (int) ($_SESSION['admin_2fa_pending']['expire'] ?? 0);
@@ -12,6 +24,10 @@ if (!$dangCho2FA) {
         redirect(BASE_URL . '/admin/index.php');
     }
     if (Auth::clientId() !== null) {
+        if ($pendingPin !== '') {
+            unset($_SESSION['pending_pin']);
+            redirect(BASE_URL . '/client/timtran.php?phong=' . $pendingPin . '&tu_vao=1');
+        }
         redirect(BASE_URL . '/client/index.php');
     }
 }
@@ -96,6 +112,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (!$dangCho2FA && empty($loi)) {
                 $kqClient = Auth::dangNhap('client', strtolower($dinhDanhNhap), $matKhau, ['remember' => $ghiNho]);
                 if ($kqClient['ok']) {
+                    if ($pendingPin !== '') {
+                        unset($_SESSION['pending_pin']);
+                        redirect(BASE_URL . '/client/timtran.php?phong=' . $pendingPin . '&tu_vao=1');
+                    }
                     redirect(BASE_URL . '/client/index.php');
                 }
                 $loi[] = $kqClient['loi'];
@@ -112,6 +132,10 @@ require __DIR__ . '/layout/header.php';
 <div class="container khung-login">
   <div class="card">
     <h2><?= $dangCho2FA ? 'Xác thực Quản trị (2FA)' : 'Đăng nhập' ?></h2>
+
+    <?php if (!$dangCho2FA && $pendingPin !== ''): ?>
+      <div class="thanhcong">🔑 Hoàn tất đăng nhập để tự động vào phòng thách đấu <strong>PIN <?= e($pendingPin) ?></strong>.</div>
+    <?php endif; ?>
 
     <?php if ($loi): ?>
       <div class="loi">

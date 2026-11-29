@@ -2,7 +2,22 @@
 // Đăng ký tài khoản sinh viên có xác thực Email OTP
 require_once __DIR__ . '/../core/bootstrap.php';
 
+$pendingPin = '';
+if (!empty($_SESSION['pending_pin']) && is_array($_SESSION['pending_pin'])) {
+    $pCode = (string) ($_SESSION['pending_pin']['pin'] ?? '');
+    $pTime = (int) ($_SESSION['pending_pin']['time'] ?? 0);
+    if (preg_match('/^\d{6}$/', $pCode) && (time() - $pTime) <= 600) {
+        $pendingPin = $pCode;
+    } else {
+        unset($_SESSION['pending_pin']);
+    }
+}
+
 if (Auth::clientId() !== null) {
+    if ($pendingPin !== '') {
+        unset($_SESSION['pending_pin']);
+        redirect(BASE_URL . '/client/timtran.php?phong=' . $pendingPin . '&tu_vao=1');
+    }
     redirect(BASE_URL . '/client/index.php');
 }
 
@@ -196,6 +211,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         Auth::regenerate();
                         $_SESSION['nd_id'] = $maND;
 
+                        if ($pendingPin !== '') {
+                            unset($_SESSION['pending_pin']);
+                            redirect(BASE_URL . '/client/timtran.php?phong=' . $pendingPin . '&tu_vao=1');
+                        }
                         redirect(BASE_URL . '/client/index.php');
                     } catch (PDOException $ex) {
                         if ($ex->getCode() === '23000') {
@@ -222,6 +241,10 @@ require __DIR__ . '/layout/header.php';
   <div class="card">
     <h2>Đăng ký tài khoản</h2>
     <p class="quenmk-mo-ta">Tạo tài khoản và xác thực Email để bước vào Đấu Trường Tri Thức.</p>
+
+    <?php if ($pendingPin !== ''): ?>
+      <div class="thanhcong">🔑 Hoàn tất đăng ký để tự động vào phòng thách đấu <strong>PIN <?= e($pendingPin) ?></strong>.</div>
+    <?php endif; ?>
 
     <!-- Tiến trình đăng ký -->
     <div class="quenmk-stepper">

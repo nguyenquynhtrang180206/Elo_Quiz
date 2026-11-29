@@ -45,6 +45,34 @@ function flashTT(?string $loai = null, ?string $nd = null): ?array
     return $m;
 }
 
+// Tạo URL gốc ưu tiên IP LAN khi chạy localhost để điện thoại cùng Wi-Fi quét QR vào được phòng
+function layUrlGocChoQr(): string
+{
+    $https  = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
+    $scheme = $https ? 'https' : 'http';
+    $host   = (string) ($_SERVER['HTTP_HOST'] ?? 'localhost');
+    [$tenHost, $cong] = array_pad(explode(':', $host, 2), 2, '');
+
+    if ($tenHost === 'localhost' || $tenHost === '127.0.0.1' || $tenHost === '::1') {
+        $ips = @gethostbynamel(gethostname() ?: '') ?: [];
+        $lanIp = '';
+        foreach ($ips as $ip) {
+            if (preg_match('/^(192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/', $ip)) {
+                $lanIp = $ip;
+                break;
+            }
+            if ($lanIp === '' && $ip !== '127.0.0.1') {
+                $lanIp = $ip;
+            }
+        }
+        if ($lanIp !== '') {
+            $host = $lanIp . ($cong !== '' ? ':' . $cong : '');
+        }
+    }
+
+    return $scheme . '://' . $host . BASE_URL;
+}
+
 // Chuẩn hóa tên môn và bỏ phân biệt đ/d để kiểm tra trùng lặp
 function chuanTen(string $s): string
 {
@@ -159,7 +187,12 @@ if (isset($_GET['ajax_thachdau_xem']) || isset($_POST['ajax_thachdau_xem'])) {
 if (isset($_GET['ajax_thachdau_vao']) || isset($_POST['ajax_thachdau_vao'])) {
     header('Content-Type: application/json; charset=utf-8');
     header('Cache-Control: no-store');
+    $pin = trim((string) ($_POST['pin'] ?? $_GET['pin'] ?? $_GET['phong'] ?? $_GET['phong'] ?? ''));
     if ($maND === null) {
+        $pin6 = ThachDau::chuanHoaPin($pin);
+        if (strlen($pin6) === 6) {
+            $_SESSION['pending_pin'] = ['pin' => $pin6, 'time' => time()];
+        }
         echo json_encode([
             'ok' => false,
             'yeuCauLogin' => true,
@@ -168,7 +201,6 @@ if (isset($_GET['ajax_thachdau_vao']) || isset($_POST['ajax_thachdau_vao'])) {
         ], JSON_UNESCAPED_UNICODE);
         exit;
     }
-    $pin = trim((string) ($_POST['pin'] ?? $_GET['pin'] ?? $_POST['phong'] ?? $_GET['phong'] ?? ''));
     if ($pin !== '') {
         echo json_encode(ThachDau::vaoPhong($pdo, $maND, $pin), JSON_UNESCAPED_UNICODE);
         exit;
@@ -644,6 +676,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $thongBao = flashTT();
+$pinQrHopLe = '';
+if (isset($_GET['phong']) && trim((string) $_GET['phong']) !== '') {
+    $pinClean = ThachDau::chuanHoaPin((string) $_GET['phong']);
+    if (strlen($pinClean) === 6) {
+        if ($maND === null) {
+            $_SESSION['pending_pin'] = ['pin' => $pinClean, 'time' => time()];
+            $pinQrHopLe = $pinClean;
+        } elseif (!empty($_GET['tu_vao'])) {
+            unset($_SESSION['pending_pin']);
+            $kqVao = ThachDau::vaoPhong($pdo, $maND, $pinClean);
+            if (!empty($kqVao['ok']) && !empty($kqVao['phongUrl'])) {
+                redirect($kqVao['phongUrl']);
+            }
+            flashTT('loi', $kqVao['loi'] ?? 'Không thể vào phòng thách đấu lúc này.');
+            redirect(BASE_URL . '/client/timtran.php');
+        }
+    }
+}
 $afkTT = $maND !== null ? AfkPenalty::kiemTra((int) $maND) : ['biPhat' => false, 'conLai' => 0];
 
 // Kiểm tra trạng thái đang chờ trong hàng đợi
@@ -806,6 +856,15 @@ $tatCaTuong = LoLChampions::DANH_SACH;
 ?>
 
 <div class="timtran-container">
+  <?php if ($maND === null && $pinQrHopLe !== ''): ?>
+    <div class="thong-bao-box" style="justify-content: space-between; flex-wrap: wrap; gap: 10px; background: rgba(16, 185, 129, 0.16); border-color: rgba(16, 185, 129, 0.5);">
+      <span>🔑 Bạn đang vào phòng thách đấu <strong>PIN <?= e($pinQrHopLe) ?></strong>. Đăng nhập hoặc đăng ký xong sẽ tự động vào trận ngay!</span>
+      <span style="display: flex; gap: 8px;">
+        <a class="btn-copy-chip" href="<?= e(BASE_URL . '/client/dangnhap.php') ?>">Đăng nhập</a>
+        <a class="btn-copy-chip" href="<?= e(BASE_URL . '/client/dangky.php') ?>">Đăng ký ngay</a>
+      </span>
+    </div>
+  <?php endif; ?>
   <?php if ($thongBao): ?>
     <div class="thong-bao-box <?= $thongBao['loai'] === 'ok' ? 'thanhcong' : 'loi' ?>">
       <span class="thong-bao-icon"><?= $thongBao['loai'] === 'ok' ? '✓' : '⚠️' ?></span>
@@ -1499,7 +1558,7 @@ $tatCaTuong = LoLChampions::DANH_SACH;
                       <button type="button" class="btn-pin-action" id="btnActionCreateRoom">⚡ KHỞI TẠO PHÒNG NGAY</button>
                       <div class="pin-error-notice" id="pinCreateErrorNotice" style="display: none;"></div>
                     </div>
-                    <div class="pin-create-active" id="pinCreateActive" style="display: none;">
+                    <div class="pin-create-active" id="pinCreateActive" style="display: none;" data-qr-base-url="<?= e(layUrlGocChoQr()) ?>">
                       <div class="pin-active-topbar">
                         <span class="pin-match-badge" id="pinActiveMatchInfo">📚 Đang mở phòng</span>
                         <span class="pin-countdown-badge" id="pinCountdownTimer" title="Thời gian hiệu lực còn lại của mã PIN">⏱ 10:00</span>
@@ -1511,6 +1570,14 @@ $tatCaTuong = LoLChampions::DANH_SACH;
                           <button type="button" class="btn-copy-chip" id="btnCopyPinCode" title="Sao chép 6 số PIN">📋 Sao chép PIN</button>
                           <button type="button" class="btn-copy-chip" id="btnCopyPinLink" title="Sao chép liên kết vào phòng">🔗 Sao chép Link</button>
                           <button type="button" class="btn-copy-chip" id="btnRefreshPinRoom" title="Tạo mã PIN mới">🔄 Đổi mã</button>
+                        </div>
+                      </div>
+                      <div class="pin-qr-box" id="pinQrBox">
+                        <div class="pin-qr-frame" id="pinQrCanvas"></div>
+                        <div class="pin-qr-meta">
+                          <strong>Quét mã QR để vào phòng ngay</strong>
+                          <span>Dùng camera điện thoại hoặc Zalo cùng mạng Wi-Fi để tham gia 1v1 tức thì.</span>
+                          <button type="button" class="btn-copy-chip btn-download-qr" id="btnDownloadPinQr">⬇ Tải ảnh QR</button>
                         </div>
                       </div>
                       <div class="pin-wait-footer">
@@ -2175,4 +2242,5 @@ $tatCaTuong = LoLChampions::DANH_SACH;
 </div>
 
 
+<script src="<?= e(BASE_URL) ?>/assets/js/qr_svg.js"></script>
 <?php require __DIR__ . '/layout/footer.php'; ?>

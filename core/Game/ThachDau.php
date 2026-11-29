@@ -2,7 +2,8 @@
 // Phòng thách đấu 1v1 riêng tư bằng mã PIN 6 số (tạo phòng, khôi phục khi F5, vào phòng, mời bạn bè).
 class ThachDau
 {
-    public const THOI_GIAN_HET_HAN_GIAY = 600; // 10 phút hiệu lực mỗi mã PIN
+    public const THOI_GIAN_HET_HAN_GIAY    = 600; // 10 phút hiệu lực mỗi mã PIN
+    public const GIOI_HAN_ELO_CUNG_CAP_24H = 2;   // Tối đa 2 trận phòng PIN tính Elo/24h cùng một cặp
 
     /**
      * Trích xuất mã PIN 6 chữ số sạch từ input người dùng hoặc đường link chia sẻ.
@@ -39,6 +40,10 @@ class ThachDau
     {
         if ($chuND <= 0) {
             return ['ok' => false, 'loi' => 'Vui lòng đăng nhập để tạo phòng.'];
+        }
+        $afk = PhatAfk::kiemTra($chuND);
+        if ($afk['biPhat']) {
+            return ['ok' => false, 'loi' => 'Bạn đang bị tạm khóa tìm trận do vi phạm AFK. Vui lòng đợi ' . PhatAfk::dinhDangThoiGian((int) $afk['conLai']) . ' nữa.'];
         }
         if ($maMon <= 0 || $maLoaiKT <= 0) {
             return ['ok' => false, 'loi' => 'Vui lòng chọn môn học và hạng mục kỳ thi trước khi tạo phòng.'];
@@ -176,6 +181,10 @@ class ThachDau
      */
     public static function vaoPhong(PDO $pdo, int $khachND, string $pin): array
     {
+        $afk = PhatAfk::kiemTra($khachND);
+        if ($afk['biPhat']) {
+            return ['ok' => false, 'loi' => 'Bạn đang bị tạm khóa tìm trận do vi phạm AFK. Vui lòng đợi ' . PhatAfk::dinhDangThoiGian((int) $afk['conLai']) . ' nữa.'];
+        }
         $pinClean = self::chuanHoaPin($pin);
         if (strlen($pinClean) !== 6) {
             return ['ok' => false, 'loi' => 'Mã PIN phải gồm đủ 6 chữ số!'];
@@ -366,5 +375,23 @@ class ThachDau
         }
         $st = $pdo->prepare("UPDATE PHONGTHACHDAU SET TrangThai = 'Đã hủy' WHERE ChuPhongND = ? AND TrangThai = 'Chờ đối thủ'");
         return $st->execute([$chuND]);
+    }
+
+    /** Chặn cày Elo ảo qua phòng PIN: cùng 1 cặp vượt 2 trận tính Elo trong 24h sẽ chuyển sang giao hữu. */
+    public static function vuotGioiHanEloCungCap(PDO $pdo, int $maTran, int $nd1, int $nd2): bool
+    {
+        if (!GhepDoi::laTranPhongPin($pdo, $maTran)) {
+            return false;
+        }
+        $st = $pdo->prepare(
+            "SELECT COUNT(DISTINCT p.MaTran)
+               FROM PHONGTHACHDAU p
+               JOIN LICHSUELO l ON l.MaTran = p.MaTran
+              WHERE p.MaTran <> ?
+                AND p.NgayTao >= DATE_SUB(NOW(), INTERVAL 24 HOUR)
+                AND ((p.ChuPhongND = ? AND p.KhachND = ?) OR (p.ChuPhongND = ? AND p.KhachND = ?))"
+        );
+        $st->execute([$maTran, $nd1, $nd2, $nd2, $nd1]);
+        return (int) $st->fetchColumn() >= self::GIOI_HAN_ELO_CUNG_CAP_24H;
     }
 }

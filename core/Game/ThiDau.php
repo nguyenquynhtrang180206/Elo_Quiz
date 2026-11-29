@@ -90,8 +90,8 @@ class ThiDau
         Elo::capNhatSauTran($pdo, $maTran);
         self::congExpSauTran($pdo, $maTran);
 
-        // Chỉ phạt AFK ở trận xếp hạng người thật (không phạt đấu Bot hoặc phòng PIN)
-        if (!GhepDoi::laBot($pdo, $maNDThua) && !GhepDoi::laTranPhongPin($pdo, $maTran)) {
+        // Phạt AFK mọi trận giữa 2 người thật (cả xếp hạng lẫn phòng PIN), chỉ miễn khi đấu Bot
+        if (!GhepDoi::laBot($pdo, $maNDThua)) {
             $st = $pdo->prepare('SELECT MaND FROM NGUOICHOITRANDAU WHERE MaTran = ? AND MaND <> ? LIMIT 1');
             $st->execute([$maTran, $maNDThua]);
             $doiThu = (int) $st->fetchColumn();
@@ -201,18 +201,33 @@ class ThiDau
         }
     }
 
+    // Thời gian cộng thêm từ nội tại tướng (Snow Pea +4s mỗi câu)
+    private static function giayCongThemTuong(PDO $pdo, int $maND): int
+    {
+        if (GhepDoi::laBot($pdo, $maND)) {
+            return 0;
+        }
+        $st = $pdo->prepare('SELECT TuongChon FROM NGUOIDUNG WHERE MaND = ?');
+        $st->execute([$maND]);
+        $tuongId = (string) ($st->fetchColumn() ?: ($_SESSION['tuong_chon'] ?? 'sunflower'));
+        return (LoLChampions::layTuong($tuongId)['buffLoai'] ?? '') === 'extra_time' ? 4 : 0;
+    }
+
     // Đẩy tiến trình: chốt câu quá hạn, gửi câu kế tiếp, đánh dấu xong khi hết câu
     private static function tienTrinh(PDO $pdo, int $maTran, int $maND): void
     {
         $dungSai = max(0, Config::int('DUNG_SAI_DO_TRE', 1));
         $dong = self::dongDangLam($pdo, $maTran, $maND);
-        if ($dong && (float) $dong['DaDung'] > (int) $dong['ThoiGianQuyDinh'] + $dungSai) {
-            self::chotHetGio($pdo, $maTran, $maND, (int) $dong['MaCauHoi'], (int) $dong['ThoiGianQuyDinh']);
-            self::capNhatDiem($pdo, $maTran, $maND);
-            $dong = null;
-            if (!GhepDoi::laBot($pdo, $maND) && self::daHetGioLienTiep($pdo, $maTran, $maND, self::SO_CAU_HET_GIO_LIEN_TIEP_AFK)) {
-                self::xuThuaBoTran($pdo, $maTran, $maND, 'Treo máy không trả lời 3 câu liên tiếp trong trận');
-                return;
+        if ($dong) {
+            $gioiHanThuc = (int) $dong['ThoiGianQuyDinh'] + self::giayCongThemTuong($pdo, $maND);
+            if ((float) $dong['DaDung'] > $gioiHanThuc + $dungSai) {
+                self::chotHetGio($pdo, $maTran, $maND, (int) $dong['MaCauHoi'], $gioiHanThuc);
+                self::capNhatDiem($pdo, $maTran, $maND);
+                $dong = null;
+                if (!GhepDoi::laBot($pdo, $maND) && self::daHetGioLienTiep($pdo, $maTran, $maND, self::SO_CAU_HET_GIO_LIEN_TIEP_AFK)) {
+                    self::xuThuaBoTran($pdo, $maTran, $maND, 'Treo máy không trả lời 3 câu liên tiếp trong trận');
+                    return;
+                }
             }
         }
         if ($dong) {
@@ -326,19 +341,38 @@ class ThiDau
                 $st = $pdo->prepare('SELECT NoiDung FROM CAUHOI WHERE MaCauHoi = ?');
                 $st->execute([(int) $dong['MaCauHoi']]);
                 $noiDung = (string) $st->fetchColumn();
-                // Không lấy LaDapAnDung; xáo trộn đáp án đồng bộ cho cả 2 người theo MaTran
-                $st = $pdo->prepare("SELECT MaDapAn, NoiDungDapAn FROM DAPAN WHERE MaCauHoi = ? ORDER BY MD5(CONCAT(?, '_', MaDapAn))");
+                // Xáo trộn đáp án đồng bộ theo MaTran; không trả LaDapAnDung về trình duyệt
+                $st = $pdo->prepare("SELECT MaDapAn, NoiDungDapAn, LaDapAnDung FROM DAPAN WHERE MaCauHoi = ? ORDER BY MD5(CONCAT(?, '_', MaDapAn))");
                 $st->execute([(int) $dong['MaCauHoi'], $maTran]);
                 $dapAn = [];
+                $dapAnSaiIds = [];
                 foreach ($st->fetchAll() as $d) {
-                    $dapAn[] = ['id' => (int) $d['MaDapAn'], 'noiDung' => $d['NoiDungDapAn']];
+                    $idDapAn = (int) $d['MaDapAn'];
+                    $dapAn[] = ['id' => $idDapAn, 'noiDung' => $d['NoiDungDapAn']];
+                    if ((int) $d['LaDapAnDung'] === 0) {
+                        $dapAnSaiIds[] = $idDapAn;
+                    }
                 }
+
+                // Kỹ năng Dr. Zomboss (loại 1 đáp án sai trong 3 câu đầu) do máy chủ chỉ định
+                $daNuot = null;
+                $thuTu = (int) $dong['ThuTu'];
+                if ($thuTu <= 3 && count($dapAn) > 2 && !empty($dapAnSaiIds)) {
+                    $stT = $pdo->prepare('SELECT TuongChon FROM NGUOIDUNG WHERE MaND = ?');
+                    $stT->execute([$maND]);
+                    $tuongId = (string) ($stT->fetchColumn() ?: ($_SESSION['tuong_chon'] ?? 'sunflower'));
+                    if ((LoLChampions::layTuong($tuongId)['buffLoai'] ?? '') === 'eliminate_wrong') {
+                        $daNuot = $dapAnSaiIds[$thuTu % count($dapAnSaiIds)];
+                    }
+                }
+
                 $gioiHan = (int) $dong['ThoiGianQuyDinh'];
                 $cau = [
                     'maCau'    => (int) $dong['MaCauHoi'],
-                    'thuTu'    => (int) $dong['ThuTu'],
+                    'thuTu'    => $thuTu,
                     'noiDung'  => $noiDung,
                     'dapAn'    => $dapAn,
+                    'daNuot'   => $daNuot,
                     'thoiGian' => $gioiHan,
                     'conLai'   => max(0.0, $gioiHan - (float) $dong['DaDung']),
                 ];
@@ -435,18 +469,24 @@ class ThiDau
                 if ($batDauTx) $pdo->commit();
                 return ['loi' => 'Câu hỏi này đã được chốt.'];
             }
-            $gioiHan = (int) $dong['ThoiGianQuyDinh'];
+            $gioiHan = (int) $dong['ThoiGianQuyDinh'] + self::giayCongThemTuong($pdo, $maND);
             $daDung  = (float) $dong['DaDung'];
 
             // Đến muộn quá dung sai độ trễ hoặc gửi 0 (hết giờ): tính hết giờ, 0 điểm (bảo mật: không gửi đáp án đúng)
             if ($maDapAn === 0 || $daDung > $gioiHan + $dungSai) {
                 self::chotHetGio($pdo, $maTran, $maND, $maCau, $gioiHan);
                 self::capNhatDiem($pdo, $maTran, $maND);
+                $biXuThuaAfk = false;
+                if (!GhepDoi::laBot($pdo, $maND) && self::daHetGioLienTiep($pdo, $maTran, $maND, self::SO_CAU_HET_GIO_LIEN_TIEP_AFK)) {
+                    self::xuThuaBoTran($pdo, $maTran, $maND, 'Treo máy không trả lời 3 câu liên tiếp trong trận');
+                    $biXuThuaAfk = true;
+                }
                 if ($batDauTx) $pdo->commit();
                 return [
-                    'hetGio' => true,
-                    'dung'   => false,
-                    'diem'   => 0,
+                    'hetGio'    => true,
+                    'dung'      => false,
+                    'diem'      => 0,
+                    'xuThuaAfk' => $biXuThuaAfk,
                 ];
             }
 
