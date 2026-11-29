@@ -2130,3 +2130,144 @@
   font-weight: 800;
   color: #E2E8F0;
 }
+
+/* Chuẩn hóa hiển thị đa thiết bị, chống tràn và chồng chéo */
+.arena-wrapper,
+.arena-combat-stage,
+.arena-question-console,
+.vs-lobby-card,
+.match-result-card {
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.arena-wrapper {
+  overflow-x: hidden;
+}
+
+.fighter-info-col,
+.header-left-info,
+.fighter-name-box,
+.quiz-question-text,
+.skill-answer-text,
+.arena-topic-title,
+.player-handle,
+.champ-label,
+.answer-reveal-banner,
+.mutator-match-banner,
+.podium-card {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.quiz-skill-btn {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+}
+
+.skill-answer-text {
+  flex: 1 1 160px;
+}
+
+.mastery-tiers-row {
+  flex-wrap: wrap;
+}
+
+@media (max-width: 900px) {
+  .arena-match-header {
+    flex-wrap: wrap;
+    gap: 10px 14px;
+  }
+  .arena-combat-stage {
+    padding: 16px;
+    gap: 12px;
+  }
+  .combat-center-lane {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px;
+  }
+  .arena-question-console {
+    padding: 18px 16px;
+  }
+  .vs-faceoff-stage {
+    flex-direction: column;
+    gap: 16px;
+  }
+  .vs-fighter-card {
+    width: 100%;
+    max-width: 340px;
+  }
+}
+
+@media (max-width: 640px) {
+  .arena-wrapper {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+  .arena-match-header {
+    padding: 12px 14px;
+  }
+  .arena-topic-title {
+    font-size: 1rem;
+  }
+  .btn-surrender {
+    padding: 7px 12px;
+    font-size: 0.78rem;
+  }
+  .arena-combat-stage {
+    padding: 12px;
+    border-radius: 14px;
+  }
+  .fighter-podium {
+    gap: 10px;
+  }
+  .fighter-avatar-box {
+    width: 54px;
+    height: 54px;
+    flex-shrink: 0;
+  }
+  .arena-timer-box {
+    width: 62px;
+    height: 62px;
+  }
+  .timer-seconds {
+    font-size: 1.25rem;
+  }
+  .arena-question-console {
+    padding: 14px 12px;
+    border-radius: 14px;
+  }
+  .quiz-answers-grid {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .quiz-skill-btn {
+    padding: 11px 12px;
+    min-height: 48px;
+    width: 100%;
+  }
+  .hotkey-hint-bar,
+  .pet-corner {
+    display: none;
+  }
+  .lol-announcer-banner,
+  .baron-alert-banner {
+    max-width: calc(100vw - 24px);
+    padding: 8px 12px;
+    font-size: 0.8rem;
+  }
+  .podium-card {
+    width: 100%;
+    max-width: 100%;
+    padding: 18px 14px;
+  }
+  .tier-node {
+    min-width: calc(50% - 6px);
+  }
+}

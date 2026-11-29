@@ -69,14 +69,6 @@ class PhatAfk
         return $res;
     }
 
-    /** Gỡ án phạt đang hiệu lực (quản trị / reset), vẫn giữ lịch sử. */
-    public static function xoa(int $maND): void
-    {
-        Database::pdo()->prepare('UPDATE PHATAFK SET DaGo = 1 WHERE MaND = ? AND DaGo = 0 AND HetHan > NOW()')
-            ->execute([$maND]);
-        unset(self::$cache[$maND]);
-    }
-
     public static function dinhDangThoiGian(int $giay): string
     {
         if (class_exists('GioiHanTanSuat')) {

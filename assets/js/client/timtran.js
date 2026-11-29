@@ -1684,7 +1684,6 @@
     }
 
     var rcSubjectName = document.getElementById('rcSubjectName');
-    var rcSubjectName = document.getElementById('rcSubjectName');
     var rcExamName = document.getElementById('rcExamName');
     var rcNameYou = document.getElementById('rcNameYou');
     var rcAvatarYou = document.getElementById('rcAvatarYou');
@@ -1924,7 +1923,6 @@
 
     try { playVsThunderSlashSound(); } catch (err) {}
 
-    var vsSubjectTitle = document.getElementById('vsSubjectTitle');
     var vsSubjectTitle = document.getElementById('vsSubjectTitle');
     var vsAvatarYou = document.getElementById('vsAvatarYou');
     var vsNameYou = document.getElementById('vsNameYou');
