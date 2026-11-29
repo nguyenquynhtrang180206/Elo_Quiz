@@ -1,4 +1,6 @@
-# Cấu hình bảo mật cục bộ (chứa mật khẩu thật của máy chủ database)
+# Cấu hình bảo mật cục bộ (chứa mật khẩu thật của máy chủ database & SMTP)
+.env
+.env.*.local
 config/config.local.php
 
 # File dữ liệu tạm & log

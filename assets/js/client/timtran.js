@@ -1,5 +1,15 @@
 // Trang Tìm trận (client/timtran.php): chọn môn, phòng PIN, hàng chờ và xác nhận vào trận.
 (function () {
+  function taoFormDataCsrf(duLieu) {
+    var fd = new FormData();
+    var meta = document.querySelector('meta[name="csrf-token"]');
+    fd.append('csrf', meta ? meta.getAttribute('content') : '');
+    if (duLieu) {
+      Object.keys(duLieu).forEach(function (k) { fd.append(k, duLieu[k]); });
+    }
+    return fd;
+  }
+
   // Hiệu ứng âm thanh Web Audio
   var audioCtx = null;
   function getAudioCtx() {
@@ -885,12 +895,11 @@
       btnTrigger.textContent = 'Đang khởi tạo...';
     }
 
-    var fd = new FormData();
-    fd.append('mon', maMon);
-    fd.append('loaikt', maKt);
+    var fd = taoFormDataCsrf({ mon: maMon, loaikt: maKt });
 
     fetch('timtran.php?ajax_thachdau_tao=1', {
       method: 'POST',
+      credentials: 'same-origin',
       body: fd
     })
       .then(function (r) { return r.json(); })
@@ -985,9 +994,8 @@
   if (btnCancelPinRoom) {
     btnCancelPinRoom.addEventListener('click', function () {
       if (!currentRoomPin) return;
-      var fd = new FormData();
-      fd.append('pin', currentRoomPin);
-      fetch('timtran.php?ajax_thachdau_huy=1', { method: 'POST', body: fd }).catch(function () {});
+      var fd = taoFormDataCsrf({ pin: currentRoomPin });
+      fetch('timtran.php?ajax_thachdau_huy=1', { method: 'POST', credentials: 'same-origin', body: fd }).catch(function () {});
 
       stopPinTimers();
       currentRoomPin = null;
@@ -1011,11 +1019,9 @@
     var oldTxt = btn.textContent;
     btn.textContent = 'Đang gửi...';
 
-    var fd = new FormData();
-    fd.append('pin', currentRoomPin);
-    fd.append('ban_id', banId);
+    var fd = taoFormDataCsrf({ pin: currentRoomPin, ban_id: banId });
 
-    fetch('timtran.php?ajax_thachdau_moiban=1', { method: 'POST', body: fd })
+    fetch('timtran.php?ajax_thachdau_moiban=1', { method: 'POST', credentials: 'same-origin', body: fd })
       .then(function (r) { return r.json(); })
       .then(function (res) {
         if (res.ok) {
@@ -1136,10 +1142,9 @@
       btnActionJoinRoom.textContent = 'Đang kết nối...';
       if (pinJoinErrorNotice) pinJoinErrorNotice.style.display = 'none';
 
-      var fd = new FormData();
-      fd.append('pin', pinVal);
+      var fd = taoFormDataCsrf({ pin: pinVal });
 
-      fetch('timtran.php?ajax_thachdau_vao=1', { method: 'POST', body: fd })
+      fetch('timtran.php?ajax_thachdau_vao=1', { method: 'POST', credentials: 'same-origin', body: fd })
         .then(function (r) { return r.json(); })
         .then(function (res) {
           if (res.yeuCauLogin && res.redirect) {
@@ -1368,7 +1373,7 @@
     if (btnRadarModeToggle && toggleBotUrl) {
       btnRadarModeToggle.addEventListener('click', function () {
         playPickSound();
-        fetch(toggleBotUrl, { credentials: 'same-origin' })
+        fetch(toggleBotUrl, { method: 'POST', credentials: 'same-origin', body: taoFormDataCsrf() })
           .then(function (res) { return res.json(); })
           .then(function (resData) {
             if (resData.ok) {
@@ -1398,7 +1403,7 @@
       btnPvpRetry.addEventListener('click', function () {
         playPickSound();
         btnPvpRetry.disabled = true;
-        fetch(resetTimerUrl, { credentials: 'same-origin' })
+        fetch(resetTimerUrl, { method: 'POST', credentials: 'same-origin', body: taoFormDataCsrf() })
           .then(function (res) { return res.json(); })
           .then(function (resData) {
             btnPvpRetry.disabled = false;
@@ -1800,10 +1805,10 @@
       if (rcCheckYou) rcCheckYou.classList.add('is-active');
 
       // Gửi xác nhận sẵn sàng lên server
-      var fd = new FormData();
-      fd.append('tran', data.maTran || 0);
+      var fd = taoFormDataCsrf({ tran: data.maTran || 0 });
       fetch('timtran.php?ajax_ready_accept=1', {
         method: 'POST',
+        credentials: 'same-origin',
         body: fd
       })
         .then(function (r) { return r.json(); })

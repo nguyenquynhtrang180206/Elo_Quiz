@@ -544,7 +544,11 @@ class XacThuc
     private static function khoaBiMat(): string
     {
         $cfg = $GLOBALS['APP_CONFIG'] ?? [];
-        return (string) ($cfg['app_secret'] ?? 'quizup-arena-hmac-secret-key-2026-v2');
+        $secret = trim((string) ($cfg['app_secret'] ?? ''));
+        if ($secret !== '') {
+            return $secret;
+        }
+        return hash('sha256', __FILE__ . '|' . php_uname('n'));
     }
 
     /** Tạo cookie HMAC-SHA256 gắn với hash mật khẩu và User-Agent (tự vô hiệu khi đổi mật khẩu). */

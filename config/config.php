@@ -1,4 +1,26 @@
 <?php
+// Nạp biến môi trường từ file .env ở thư mục gốc nếu có
+$envFile = __DIR__ . '/../.env';
+if (is_file($envFile) && is_readable($envFile)) {
+    foreach (file($envFile, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) as $line) {
+        $line = trim($line);
+        if ($line === '' || str_starts_with($line, '#') || !str_contains($line, '=')) {
+            continue;
+        }
+        [$k, $v] = array_map('trim', explode('=', $line, 2));
+        if ($k === '') {
+            continue;
+        }
+        if ((str_starts_with($v, '"') && str_ends_with($v, '"')) || (str_starts_with($v, "'") && str_ends_with($v, "'"))) {
+            $v = substr($v, 1, -1);
+        }
+        if (getenv($k) === false) {
+            putenv($k . '=' . $v);
+            $_ENV[$k] = $v;
+        }
+    }
+}
+
 // Tự dò cổng MySQL: thử lần lượt các cổng, cổng nào đang mở thì dùng.
 if (!function_exists('detectMysqlPort')) {
     function detectMysqlPort(string $host, array $ports): int
@@ -32,17 +54,17 @@ $baseConfig = [
     'timezone'   => 'Asia/Ho_Chi_Minh',
     'debug'      => getenv('APP_DEBUG') !== false ? filter_var(getenv('APP_DEBUG'), FILTER_VALIDATE_BOOLEAN) : true,
     'upload_dir' => __DIR__ . '/../uploads',
-    'app_secret' => getenv('APP_SECRET') ?: 'quizup-arena-hmac-secret-key-2026-v2',
+    'app_secret' => (string) (getenv('APP_SECRET') ?: ''),
 
-    // Cấu hình gửi Email qua SMTP
+    // Cấu hình gửi Email qua SMTP (đọc từ .env)
     'smtp' => [
         'enabled'    => getenv('SMTP_ENABLED') !== false ? filter_var(getenv('SMTP_ENABLED'), FILTER_VALIDATE_BOOLEAN) : true,
         'host'       => getenv('SMTP_HOST') ?: 'smtp.gmail.com',
         'port'       => (int) (getenv('SMTP_PORT') ?: 587),
         'encryption' => getenv('SMTP_ENCRYPTION') ?: 'tls',
-        'username'   => getenv('SMTP_USER') ?: 'buithutrang149506@gmail.com',
-        'password'   => getenv('SMTP_PASS') ?: 'uhzobtahixlhpepn',
-        'from_email' => getenv('SMTP_FROM_EMAIL') ?: 'buithutrang149506@gmail.com',
+        'username'   => (string) (getenv('SMTP_USER') ?: ''),
+        'password'   => (string) (getenv('SMTP_PASS') ?: ''),
+        'from_email' => (string) (getenv('SMTP_FROM_EMAIL') ?: ''),
         'from_name'  => getenv('SMTP_FROM_NAME') ?: 'QUIZUP ARENA',
     ],
 ];

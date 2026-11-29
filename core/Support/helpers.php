@@ -31,8 +31,9 @@ function csrf_field(): string
 function csrf_check(): void
 {
     $gui = $_POST['csrf'] ?? '';
-    if (!is_string($gui) || !hash_equals($_SESSION['csrf'] ?? '', $gui)) {
-        http_response_code(419);
+    $luu = $_SESSION['csrf'] ?? '';
+    if (!is_string($gui) || $gui === '' || !is_string($luu) || $luu === '' || !hash_equals($luu, $gui)) {
+        http_response_code(403);
         exit('Phiên làm việc không hợp lệ hoặc đã hết hạn. Hãy tải lại trang.');
     }
 }

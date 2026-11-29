@@ -4,10 +4,27 @@ if (!defined('BASE_URL')) {
     exit;
 }
 
+function timtranRequirePostCsrf(): void
+{
+    if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
+        http_response_code(405);
+        echo json_encode(['ok' => false, 'loi' => 'Phương thức không hợp lệ.'], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+    $gui = $_POST['csrf'] ?? '';
+    $luu = $_SESSION['csrf'] ?? '';
+    if (!is_string($gui) || $gui === '' || !is_string($luu) || $luu === '' || !hash_equals($luu, $gui)) {
+        http_response_code(403);
+        echo json_encode(['ok' => false, 'loi' => 'Phiên làm việc không hợp lệ hoặc đã hết hạn. Hãy tải lại trang.'], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+}
+
 // AJAX: bật/tắt tự ghép máy khi đang chờ
-if (isset($_GET['ajax_toggle_bot'])) {
+if (isset($_GET['ajax_toggle_bot']) || isset($_POST['ajax_toggle_bot'])) {
     header('Content-Type: application/json; charset=utf-8');
     header('Cache-Control: no-store');
+    timtranRequirePostCsrf();
     $current = isset($_SESSION['cho_phep_bot']) ? (bool) $_SESSION['cho_phep_bot'] : true;
     $_SESSION['cho_phep_bot'] = !$current;
     luuTuyChonTimTran($pdo, $maND);
@@ -24,6 +41,7 @@ if (isset($_GET['ajax_toggle_bot'])) {
 if (isset($_GET['ajax_reset_timer']) || isset($_POST['ajax_reset_timer'])) {
     header('Content-Type: application/json; charset=utf-8');
     header('Cache-Control: no-store');
+    timtranRequirePostCsrf();
     if ($maND !== null) {
         $pdo->prepare('UPDATE HANGDOIGHEPDOI SET ThoiGianVaoHang = NOW() WHERE MaND = ?')->execute([$maND]);
         echo json_encode(['ok' => true]);
@@ -37,6 +55,7 @@ if (isset($_GET['ajax_reset_timer']) || isset($_POST['ajax_reset_timer'])) {
 if (isset($_GET['ajax_ready_accept']) || isset($_POST['ajax_ready_accept'])) {
     header('Content-Type: application/json; charset=utf-8');
     header('Cache-Control: no-store');
+    timtranRequirePostCsrf();
     $tranId = (int) ($_POST['tran'] ?? $_GET['tran'] ?? 0);
     if ($maND !== null && $tranId > 0) {
         $st = $pdo->prepare(
@@ -67,6 +86,7 @@ if (isset($_GET['ajax_ready_accept']) || isset($_POST['ajax_ready_accept'])) {
 if (isset($_GET['ajax_thachdau_tao']) || isset($_POST['ajax_thachdau_tao'])) {
     header('Content-Type: application/json; charset=utf-8');
     header('Cache-Control: no-store');
+    timtranRequirePostCsrf();
     if ($maND === null) {
         echo json_encode(['ok' => false, 'loi' => 'Vui lòng đăng nhập để tạo phòng thách đấu.'], JSON_UNESCAPED_UNICODE);
         exit;
@@ -99,6 +119,7 @@ if (isset($_GET['ajax_thachdau_xem']) || isset($_POST['ajax_thachdau_xem'])) {
 if (isset($_GET['ajax_thachdau_vao']) || isset($_POST['ajax_thachdau_vao'])) {
     header('Content-Type: application/json; charset=utf-8');
     header('Cache-Control: no-store');
+    timtranRequirePostCsrf();
     $pin = trim((string) ($_POST['pin'] ?? $_GET['pin'] ?? $_GET['phong'] ?? $_GET['phong'] ?? ''));
     if ($maND === null) {
         $pin6 = ThachDau::chuanHoaPin($pin);
@@ -138,6 +159,7 @@ if (isset($_GET['ajax_thachdau_kiemtra'])) {
 if (isset($_GET['ajax_thachdau_moiban']) || isset($_POST['ajax_thachdau_moiban'])) {
     header('Content-Type: application/json; charset=utf-8');
     header('Cache-Control: no-store');
+    timtranRequirePostCsrf();
     if ($maND === null) {
         echo json_encode(['ok' => false, 'loi' => 'Chưa đăng nhập.'], JSON_UNESCAPED_UNICODE);
         exit;
@@ -152,6 +174,7 @@ if (isset($_GET['ajax_thachdau_moiban']) || isset($_POST['ajax_thachdau_moiban']
 if (isset($_GET['ajax_thachdau_huy']) || isset($_POST['ajax_thachdau_huy'])) {
     header('Content-Type: application/json; charset=utf-8');
     header('Cache-Control: no-store');
+    timtranRequirePostCsrf();
     $pin = trim((string) ($_POST['pin'] ?? $_GET['pin'] ?? $_GET['phong'] ?? $_GET['phong'] ?? ''));
     if ($maND !== null) {
         ThachDau::huyPhong($pdo, $maND, $pin !== '' ? $pin : null);

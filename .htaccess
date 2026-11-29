@@ -2,7 +2,7 @@
 Options -Indexes
 
 # Chặn truy cập file ẩn (.env, .git, .htaccess...) và các định dạng nhạy cảm
-<FilesMatch "(^\.|(\.(sql|env|log|md|ini|bak|sh|bat|ps1|json|lock|yml|yaml)))$">
+<FilesMatch "(^\.|\.(sql|env|log|md|ini|bak|sh|bat|ps1|json|lock|yml|yaml|example)$)">
     <IfModule mod_authz_core.c>
         Require all denied
     </IfModule>
