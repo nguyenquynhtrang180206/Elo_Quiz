@@ -15,10 +15,10 @@ $moc    = $tuNgay . ' 00:00:00';
 
 // Tổng số người dùng, môn học, câu hỏi, trận đấu.
 $tong = $pdo->query(
-    'SELECT (SELECT COUNT(*) FROM NGUOIDUNG) AS nguoidung,
+    "SELECT (SELECT COUNT(*) FROM NGUOIDUNG WHERE Email <> 'bot@quizup.arena') AS nguoidung,
             (SELECT COUNT(*) FROM MONHOC)    AS monhoc,
             (SELECT COUNT(*) FROM CAUHOI)    AS cauhoi,
-            (SELECT COUNT(*) FROM TRANDAU)   AS trandau'
+            (SELECT COUNT(*) FROM TRANDAU)   AS trandau"
 )->fetch();
 
 // Số trận theo trạng thái.
@@ -80,7 +80,7 @@ foreach ($st as $r) {
 }
 
 $st = $pdo->prepare(
-    'SELECT DATE(NgayTao) AS ngay, COUNT(*) AS so FROM NGUOIDUNG WHERE NgayTao >= ? GROUP BY ngay'
+    "SELECT DATE(NgayTao) AS ngay, COUNT(*) AS so FROM NGUOIDUNG WHERE Email <> 'bot@quizup.arena' AND NgayTao >= ? GROUP BY ngay"
 );
 $st->execute([$mocBD]);
 foreach ($st as $r) {
@@ -139,7 +139,9 @@ $st = $pdo->prepare(
     "SELECT COUNT(DISTINCT n.MaND)
      FROM NGUOICHOITRANDAU n
      JOIN TRANDAU t ON t.MaTran = n.MaTran
-     WHERE n.TrangThaiThamGia <> 'Chưa vào'
+     JOIN NGUOIDUNG u ON u.MaND = n.MaND
+     WHERE u.Email <> 'bot@quizup.arena'
+       AND n.TrangThaiThamGia <> 'Chưa vào'
        AND COALESCE(t.ThoiGianBatDau, t.ThoiGianKetThuc) >= ?"
 );
 $st->execute([$moc]);
@@ -175,7 +177,7 @@ $gioHienTai  = date('H:i');
 
 // Người đăng ký mới kỳ này và kỳ trước.
 $st = $pdo->prepare(
-    'SELECT SUM(NgayTao >= ?), SUM(NgayTao >= ? AND NgayTao < ?) FROM NGUOIDUNG WHERE NgayTao >= ?'
+    "SELECT SUM(NgayTao >= ?), SUM(NgayTao >= ? AND NgayTao < ?) FROM NGUOIDUNG WHERE Email <> 'bot@quizup.arena' AND NgayTao >= ?"
 );
 $st->execute([$moc, $mocTruoc, $moc, $mocTruoc]);
 [$ndNay, $ndTruoc] = array_map('intval', $st->fetch(PDO::FETCH_NUM));
@@ -203,7 +205,9 @@ $st = $pdo->prepare(
     "SELECT COUNT(DISTINCT n.MaND)
      FROM NGUOICHOITRANDAU n
      JOIN TRANDAU t ON t.MaTran = n.MaTran
-     WHERE n.TrangThaiThamGia <> 'Chưa vào'
+     JOIN NGUOIDUNG u ON u.MaND = n.MaND
+     WHERE u.Email <> 'bot@quizup.arena'
+       AND n.TrangThaiThamGia <> 'Chưa vào'
        AND COALESCE(t.ThoiGianBatDau, t.ThoiGianKetThuc) >= ?
        AND COALESCE(t.ThoiGianBatDau, t.ThoiGianKetThuc) < ?"
 );
@@ -232,7 +236,7 @@ $dsHoatDong = [];
 $gioNay = time();
 $kq = $pdo->query(
     "(SELECT 'dangky' AS loai, u.NgayTao AS tg, u.HoTen AS ten, '' AS chitiet
-        FROM NGUOIDUNG u ORDER BY u.NgayTao DESC LIMIT 5)
+        FROM NGUOIDUNG u WHERE u.Email <> 'bot@quizup.arena' ORDER BY u.NgayTao DESC LIMIT 5)
      UNION ALL
      (SELECT 'baidang', b.NgayDang, u.HoTen, b.TieuDe
         FROM BAIDANG b JOIN NGUOIDUNG u ON u.MaND = b.MaND
@@ -288,7 +292,7 @@ $kq = $pdo->query(
     "SELECT u.MaND, u.HoTen, u.AnhDaiDien, e.DiemElo
      FROM ELOMONHOC e
      JOIN NGUOIDUNG u ON u.MaND = e.MaND
-     WHERE e.SoTran > 0 AND u.TrangThai = 'Hoạt động'
+     WHERE e.SoTran > 0 AND u.TrangThai = 'Hoạt động' AND u.Email <> 'bot@quizup.arena'
        AND e.DiemElo = (SELECT MAX(e2.DiemElo) FROM ELOMONHOC e2 WHERE e2.MaND = e.MaND AND e2.SoTran > 0)
      ORDER BY e.DiemElo DESC, e.SoTran DESC, u.MaND
      LIMIT 15"

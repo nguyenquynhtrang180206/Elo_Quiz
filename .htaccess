@@ -1,0 +1,27 @@
+# Tắt liệt kê danh sách file trong mọi thư mục
+Options -Indexes
+
+# Chặn truy cập file ẩn (.env, .git, .htaccess...) và các định dạng nhạy cảm
+<FilesMatch "(^\.|(\.(sql|env|log|md|ini|bak|sh|bat|ps1|json|lock|yml|yaml)))$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
+
+# Chặn truy cập trực tiếp vào các thư mục nội bộ và ngăn chạy mã thực thi trong uploads/
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^(\.git|config|core|client/layout|client/partials|admin/layout)(/|$) - [F,L,NC]
+    RewriteRule ^uploads/.*\.(php|phtml|php[3-8]|phar|cgi|pl|py|sh)$ - [F,L,NC]
+</IfModule>
+
+# Header bảo mật HTTP cơ bản
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "SAMEORIGIN"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+</IfModule>

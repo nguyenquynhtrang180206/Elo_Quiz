@@ -74,7 +74,7 @@ $tenMonXu  = '';
 
 // Tab 1: Tra cứu Elo theo người dùng và môn.
 if ($v === 'tra') {
-    $dk  = [];
+    $dk  = ["n.Email <> 'bot@quizup.arena'"];
     $tham = [];
     if ($q !== '') {
         $like = '%' . addcslashes($q, '\\%_') . '%';
@@ -108,14 +108,14 @@ if ($v === 'tra') {
 if ($v === 'bxh') {
     if ($mon > 0) {
         // Theo môn: xếp theo Elo giảm dần, hòa Elo thì ưu tiên nhiều trận hơn.
-        $from  = 'FROM ELOMONHOC e JOIN NGUOIDUNG n ON n.MaND = e.MaND WHERE e.MaMon = ?';
+        $from  = "FROM ELOMONHOC e JOIN NGUOIDUNG n ON n.MaND = e.MaND WHERE e.MaMon = ? AND n.Email <> 'bot@quizup.arena'";
         $tham  = [$mon];
         $cot   = 'n.MaND, n.HoTen, n.Email, n.TrangThai, e.DiemElo AS elo, e.SoTran, e.SoThang';
         $order = 'ORDER BY e.DiemElo DESC, e.SoTran DESC, n.MaND';
         $sqlDem = "SELECT COUNT(*) $from";
     } else {
         // Toàn trường: Elo trung bình các môn đã đủ số trận tối thiểu.
-        $from  = 'FROM ELOMONHOC e JOIN NGUOIDUNG n ON n.MaND = e.MaND WHERE e.SoTran >= ? GROUP BY n.MaND, n.HoTen, n.Email, n.TrangThai';
+        $from  = "FROM ELOMONHOC e JOIN NGUOIDUNG n ON n.MaND = e.MaND WHERE e.SoTran >= ? AND n.Email <> 'bot@quizup.arena' GROUP BY n.MaND, n.HoTen, n.Email, n.TrangThai";
         $tham  = [$nMin];
         $cot   = 'n.MaND, n.HoTen, n.Email, n.TrangThai, ROUND(AVG(e.DiemElo)) AS elo, SUM(e.SoTran) AS SoTran, SUM(e.SoThang) AS SoThang, COUNT(*) AS so_mon';
         $order = 'ORDER BY AVG(e.DiemElo) DESC, SUM(e.SoTran) DESC, n.MaND';
@@ -241,7 +241,8 @@ if ($v === 'bd') {
         $tham   = [$gio, $mon, $nguong];
     }
     $nhom = "FROM LICHSUELO l
-              WHERE l.ThoiGian >= DATE_SUB(NOW(), INTERVAL ? HOUR) $loc
+              JOIN NGUOIDUNG n ON n.MaND = l.MaND
+              WHERE l.ThoiGian >= DATE_SUB(NOW(), INTERVAL ? HOUR) AND n.Email <> 'bot@quizup.arena' $loc
               GROUP BY l.MaND, l.MaMon
              HAVING ABS(SUM(l.ThayDoi)) > ?";
 

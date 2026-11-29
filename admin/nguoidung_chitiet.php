@@ -6,7 +6,7 @@ Auth::requireAdmin(BASE_URL . '/admin/dangnhap.php');
 $pdo = Database::pdo();
 $id  = (int) ($_GET['id'] ?? 0);
 
-$st = $pdo->prepare('SELECT MaND, HoTen, Email, TrangThai, NgayTao FROM NGUOIDUNG WHERE MaND = ?');
+$st = $pdo->prepare("SELECT MaND, HoTen, Email, TrangThai, NgayTao FROM NGUOIDUNG WHERE MaND = ? AND Email <> 'bot@quizup.arena'");
 $st->execute([$id]);
 $nd = $st->fetch();
 

@@ -99,6 +99,10 @@ class XacThuc
         $dinhDanh = trim($dinhDanh);
         if (!$laAdmin) {
             $dinhDanh = strtolower($dinhDanh);
+            if ($dinhDanh === GhepDoi::BOT_EMAIL) {
+                PasswordSecurity::dummyVerify($matKhau);
+                return ['ok' => false, 'can2FA' => false, 'loi' => 'Email hoặc mật khẩu không đúng.', 'user' => null];
+            }
         }
 
         // Kiểm tra giới hạn tần suất chống brute-force
@@ -393,6 +397,12 @@ class XacThuc
     private static function kichHoatPhienAdmin(int $maAdmin, string $matKhauHash, bool $luuThietBiTinCay): void
     {
         self::regenerate();
+        // Single Active Session: đăng nhập Admin sẽ hủy phiên Client thường cũ
+        unset($_SESSION['nd_id'], $_SESSION['nd_la_admin'], $_SESSION['_client_bi_khoa']);
+        self::xoaCookie(self::COOKIE_REMEMBER_CLIENT);
+        self::$daKiemTraClient = false;
+        self::$thongTinClient  = null;
+
         $_SESSION['admin_id']          = $maAdmin;
         $_SESSION['admin_ua']          = self::chuKyTrinhDuyet();
         $_SESSION['admin_last_active'] = time();
@@ -409,14 +419,18 @@ class XacThuc
         }
     }
 
-    private static function kichHoatPhienClient(int $maND, string $matKhauHash, bool $ghiNho): void
+    public static function kichHoatPhienClient(int $maND, string $matKhauHash = '', bool $ghiNho = false): void
     {
         self::regenerate();
-        $_SESSION['nd_id'] = $maND;
-        unset($_SESSION['nd_la_admin'], $_SESSION['_client_bi_khoa']);
+        // Single Active Session: đăng nhập Client sẽ hủy phiên Admin cũ (giữ nguyên cookie thiết bị tin cậy Admin)
+        unset($_SESSION['admin_id'], $_SESSION['admin_ua'], $_SESSION['admin_last_active'], $_SESSION['admin_2fa_pending'], $_SESSION['nd_la_admin'], $_SESSION['_client_bi_khoa']);
+        self::$daKiemTraAdmin = false;
+        self::$thongTinAdmin  = null;
+
+        $_SESSION['nd_id']     = $maND;
         self::$daKiemTraClient = true;
 
-        if ($ghiNho) {
+        if ($ghiNho && $matKhauHash !== '') {
             self::datCookieToken(self::COOKIE_REMEMBER_CLIENT, 'cli_rem', $maND, $matKhauHash, self::REMEMBER_TTL_CLIENT);
         } else {
             self::xoaCookie(self::COOKIE_REMEMBER_CLIENT);
@@ -480,8 +494,8 @@ class XacThuc
             }
         }
 
-        // Khôi phục từ cookie remember-me
-        if (!isset($_SESSION['nd_id']) && !empty($_COOKIE[self::COOKIE_REMEMBER_CLIENT])) {
+        // Khôi phục từ cookie remember-me (chỉ khi không có phiên Admin đang hoạt động)
+        if (!isset($_SESSION['admin_id']) && !isset($_SESSION['nd_id']) && !empty($_COOKIE[self::COOKIE_REMEMBER_CLIENT])) {
             $maND = self::xacThucCookieToken(self::COOKIE_REMEMBER_CLIENT, 'cli_rem', 'NGUOIDUNG', 'MaND');
             if ($maND !== null) {
                 self::regenerate();

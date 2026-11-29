@@ -586,7 +586,7 @@ class ThiDau
         return true;
     }
 
-    // Tự động xử lý lượt chơi của Bot
+    // Tự động xử lý lượt chơi của Bot, tự điều chỉnh tốc độ & độ chính xác theo Elo người chơi
     public static function xuLyBot(PDO $pdo, int $maTran, int $botId, ?float $daTroi): void
     {
         // Cập nhật hoạt động để Bot không bị xử thua bỏ trận
@@ -604,12 +604,41 @@ class ThiDau
             return;
         }
 
-        // Thời gian suy nghĩ của Bot: 3.2s đến 5.8s. Nếu bị Phá Rối (đóng băng/mù), Bot bị trễ thêm 2.5s
+        // Xác định Elo của người chơi để chia bậc sức mạnh thích nghi cho Bot
+        $stElo = $pdo->prepare(
+            'SELECT COALESCE(e.DiemElo, n.EloTruoc, 1000)
+               FROM TRANDAU t
+               JOIN NGUOICHOITRANDAU n ON n.MaTran = t.MaTran AND n.MaND <> ?
+               LEFT JOIN ELOMONHOC e ON e.MaND = n.MaND AND e.MaMon = t.MaMon
+              WHERE t.MaTran = ?
+              LIMIT 1'
+        );
+        $stElo->execute([$botId, $maTran]);
+        $eloNguoi = (int) ($stElo->fetchColumn() ?: 1000);
+
+        if ($eloNguoi < 950) {
+            $tyLeDung = 55;
+            $tgMin = 4.5;
+            $bienDo = 31; // 4.5s - 7.5s
+        } elseif ($eloNguoi < 1100) {
+            $tyLeDung = 70;
+            $tgMin = 3.2;
+            $bienDo = 27; // 3.2s - 5.8s
+        } elseif ($eloNguoi < 1300) {
+            $tyLeDung = 82;
+            $tgMin = 2.4;
+            $bienDo = 23; // 2.4s - 4.6s
+        } else {
+            $tyLeDung = 90;
+            $tgMin = 1.8;
+            $bienDo = 18; // 1.8s - 3.5s
+        }
+
+        // Thời gian suy nghĩ của Bot; nếu bị Phá Rối (đóng băng/mù), Bot bị trễ thêm 2.5s
         $daDung = (float) $dong['DaDung'];
         $stPR = $pdo->prepare('SELECT PhaRoi, DotBien FROM TRANDAU WHERE MaTran = ?');
         $stPR->execute([$maTran]);
         $rowTran = $stPR->fetch() ?: [];
-        $dotBienKey = (string) ($rowTran['DotBien'] ?? 'chuan');
         $pr = !empty($rowTran['PhaRoi']) ? json_decode($rowTran['PhaRoi'], true) : null;
         $botBiPhaRoi = false;
         if (is_array($pr) && (int) ($pr['mucTieu'] ?? 0) === $botId) {
@@ -619,7 +648,7 @@ class ThiDau
             }
         }
 
-        $tgNghi = 3.2 + ((((int) $dong['MaCauHoi'] * 7 + $maTran * 3) % 25) / 10.0) + ($botBiPhaRoi ? 2.5 : 0.0);
+        $tgNghi = $tgMin + ((((int) $dong['MaCauHoi'] * 7 + $maTran * 3) % $bienDo) / 10.0) + ($botBiPhaRoi ? 2.5 : 0.0);
 
         if ($daDung >= $tgNghi) {
             $maCau = (int) $dong['MaCauHoi'];
@@ -628,9 +657,8 @@ class ThiDau
             $stD->execute([$maCau]);
             $dapAnDung = (int) $stD->fetchColumn();
 
-            // Tỉ lệ Bot trả lời đúng khoảng 75%
             $seed = ((int) $dong['MaCauHoi'] * 13 + $maTran * 17) % 100;
-            if ($seed < 75 && $dapAnDung > 0) {
+            if ($seed < $tyLeDung && $dapAnDung > 0) {
                 $dapAnChon = $dapAnDung;
             } else {
                 // Chọn một đáp án sai ngẫu nhiên

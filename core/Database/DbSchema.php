@@ -3,7 +3,7 @@
 // Chạy đúng 1 lần cho mỗi phiên bản (đánh dấu bằng CAUHINH.SCHEMA_VERSION), các request sau chỉ tốn 1 truy vấn nhẹ.
 class DbSchema
 {
-    public const PHIEN_BAN = '9';
+    public const PHIEN_BAN = '11';
     private static bool $daKiemTra = false;
 
     public static function damBao(PDO $pdo): void
@@ -268,10 +268,12 @@ class DbSchema
             CONSTRAINT fk_lsmk_nd FOREIGN KEY (MaND) REFERENCES NGUOIDUNG (MaND) ON DELETE CASCADE
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci");
 
-        // Tài khoản Bot AI mặc định
+        // Tài khoản Bot AI mặc định (tên duy nhất "i'm bot", khóa không cho đăng nhập, không lưu Elo)
         self::thucThiAnToan($pdo, "INSERT INTO NGUOIDUNG (MaND, HoTen, Email, MatKhau, TrangThai)
-            VALUES (999999, 'Zombie Máy AI [Buckethead]', 'bot@quizup.arena', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 'Hoạt động')
-            ON DUPLICATE KEY UPDATE HoTen = VALUES(HoTen), TrangThai = 'Hoạt động'");
+            VALUES (999999, 'i''m bot', 'bot@quizup.arena', '!BOT_ACCOUNT_NO_LOGIN!', 'Hoạt động')
+            ON DUPLICATE KEY UPDATE HoTen = VALUES(HoTen), MatKhau = VALUES(MatKhau), TrangThai = 'Hoạt động'");
+        self::thucThiAnToan($pdo, "DELETE FROM LICHSUELO WHERE MaND IN (SELECT MaND FROM NGUOIDUNG WHERE Email = 'bot@quizup.arena')");
+        self::thucThiAnToan($pdo, "DELETE FROM ELOMONHOC WHERE MaND IN (SELECT MaND FROM NGUOIDUNG WHERE Email = 'bot@quizup.arena')");
 
         // Email, NgayDoiMatKhau cho bảng ADMIN & bảng LICHSU_MATKHAU_ADMIN
         self::themCot($pdo, 'ADMIN', 'Email', 'VARCHAR(150) NULL DEFAULT NULL');

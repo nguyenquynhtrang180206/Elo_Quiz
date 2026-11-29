@@ -208,8 +208,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         unset($_SESSION['register_flow'], $_SESSION['register_draft']);
 
                         // Đăng nhập ngay sau khi tạo tài khoản
-                        Auth::regenerate();
-                        $_SESSION['nd_id'] = $maND;
+                        Auth::kichHoatPhienClient($maND, '', false);
 
                         if ($pendingPin !== '') {
                             unset($_SESSION['pending_pin']);

@@ -12,7 +12,7 @@ if (!in_array($tt, ['Hoạt động', 'Bị khóa'], true)) {
     $tt = '';
 }
 
-$dieuKien = [];
+$dieuKien = ["n.Email <> 'bot@quizup.arena'"];
 $tham     = [];
 $dieuKien[] = 'n.MaND NOT IN (SELECT MaND FROM ADMIN WHERE MaND IS NOT NULL)';   // Loại trừ tài khoản sinh viên liên kết của admin.
 if ($q !== '') {
@@ -45,8 +45,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         try {
             // Ràng buộc trạng thái cũ tránh ghi nhật ký trùng và không khóa tài khoản liên kết với admin.
             $up = $pdo->prepare(
-                'UPDATE NGUOIDUNG SET TrangThai = ?
-                 WHERE MaND = ? AND TrangThai = ? AND MaND NOT IN (SELECT MaND FROM ADMIN WHERE MaND IS NOT NULL)'
+                "UPDATE NGUOIDUNG SET TrangThai = ?
+                 WHERE MaND = ? AND TrangThai = ? AND Email <> 'bot@quizup.arena'
+                   AND MaND NOT IN (SELECT MaND FROM ADMIN WHERE MaND IS NOT NULL)"
             );
             $up->execute([$khoa ? 'Bị khóa' : 'Hoạt động', $maND, $khoa ? 'Hoạt động' : 'Bị khóa']);
             $daDoi = $up->rowCount() === 1;
@@ -106,7 +107,7 @@ $soMonHienBxh = 5;
 usort($monHocBxh, static fn (array $a, array $b): int =>
     ((int) $b['MaMon'] === $monBxh) <=> ((int) $a['MaMon'] === $monBxh));
 
-$dkBxh = [];
+$dkBxh = ["n.Email <> 'bot@quizup.arena'"];
 $thamBxh = [];
 if ($monBxh > 0) {
     $dkBxh[] = 'e.MaMon = ?';
@@ -169,7 +170,7 @@ $tyLeThangBxh = static fn (int $thang, int $tran): string =>
 
 
 // Số liệu thống kê cho biểu đồ (không theo bộ lọc).
-$loaiAdmin = 'n.MaND NOT IN (SELECT MaND FROM ADMIN WHERE MaND IS NOT NULL)';
+$loaiAdmin = "n.Email <> 'bot@quizup.arena' AND n.MaND NOT IN (SELECT MaND FROM ADMIN WHERE MaND IS NOT NULL)";
 $tk = $pdo->query(
     "SELECT COUNT(*) AS tong,
             COALESCE(SUM(n.TrangThai = 'Hoạt động'), 0) AS hoat_dong,

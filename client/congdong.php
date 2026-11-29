@@ -238,7 +238,7 @@ if ($tab === 'huyhieu') {
                    (SELECT COUNT(*) FROM BAIDANG b WHERE b.MaND = u.MaND AND b.TrangThai = 'Hiển thị') AS SoBai,
                    (SELECT COUNT(*) FROM BINHLUAN c WHERE c.MaND = u.MaND AND c.TrangThai = 'Hiển thị') AS SoBL,
                    (SELECT MAX(e.DiemElo) FROM ELOMONHOC e WHERE e.MaND = u.MaND AND e.SoTran > 0) AS EloCao
-              FROM NGUOIDUNG u WHERE u.TrangThai = 'Hoạt động'
+              FROM NGUOIDUNG u WHERE u.TrangThai = 'Hoạt động' AND u.Email <> 'bot@quizup.arena'
          ) t WHERE t.SoBai + t.SoBL > 0
           ORDER BY t.SoBai * 3 + t.SoBL DESC, t.EloCao DESC, t.MaND LIMIT 10"
     )->fetchAll();
@@ -358,7 +358,7 @@ $topMvp = $pdo->query("
                (SELECT COUNT(*) FROM BINHLUAN c WHERE c.MaND = u.MaND AND c.TrangThai = 'Hiển thị' AND c.NgayBinhLuan >= DATE_SUB(NOW(), INTERVAL 7 DAY)) AS SoBL,
                (SELECT MAX(e.DiemElo) FROM ELOMONHOC e WHERE e.MaND = u.MaND AND e.SoTran > 0) AS EloCao,
                (SELECT m.TenMon FROM ELOMONHOC e JOIN MONHOC m ON m.MaMon = e.MaMon WHERE e.MaND = u.MaND AND e.SoTran > 0 ORDER BY e.DiemElo DESC LIMIT 1) AS TenMonGanh
-          FROM NGUOIDUNG u WHERE u.TrangThai = 'Hoạt động'
+          FROM NGUOIDUNG u WHERE u.TrangThai = 'Hoạt động' AND u.Email <> 'bot@quizup.arena'
     ) t WHERE t.SoBai + t.SoBL > 0
      ORDER BY t.SoBai * 3 + t.SoBL DESC, t.EloCao DESC, t.MaND LIMIT 1
 ")->fetch(PDO::FETCH_ASSOC);

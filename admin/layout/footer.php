@@ -1,3 +1,9 @@
+<?php
+if (!defined('BASE_URL')) {
+    http_response_code(403);
+    exit;
+}
+?>
   </main>
 </div>
 <?php foreach ((array) ($jsTrang ?? []) as $f): ?>

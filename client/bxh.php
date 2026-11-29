@@ -77,7 +77,7 @@ if ($phamVi === 'loai') {
                    JOIN TRANDAU t ON t.MaTran = n.MaTran
                    JOIN NGUOIDUNG u ON u.MaND = n.MaND
                   WHERE t.TrangThai = 'Kết thúc' AND n.EloSau IS NOT NULL
-                    AND u.TrangThai = 'Hoạt động'";
+                    AND u.TrangThai = 'Hoạt động' AND u.Email <> 'bot@quizup.arena'";
         if ($loai > 0) {
             $core .= ' AND t.MaLoaiKT = ?';
             $p[] = $loai;
@@ -99,7 +99,7 @@ if ($phamVi === 'loai') {
                           WHERE x.MaND = u.MaND AND x.SoTran >= ? AND m.TrangThai = 'Đang mở'
                           ORDER BY x.SoTran DESC, x.DiemElo DESC LIMIT 1) AS MonChinh
                    FROM ELOMONHOC e JOIN NGUOIDUNG u ON u.MaND = e.MaND
-                  WHERE e.SoTran >= ? AND u.TrangThai = 'Hoạt động'"
+                  WHERE e.SoTran >= ? AND u.TrangThai = 'Hoạt động' AND u.Email <> 'bot@quizup.arena'"
               . ($tatCaMon ? " AND e.MaND IN $taiBanBe" : '')
               . ' GROUP BY u.MaND, u.HoTen, u.AnhDaiDien';
         $p = [$nMin, $nMin];
@@ -111,7 +111,7 @@ if ($phamVi === 'loai') {
         $kieu = 'mon';
         $core = "SELECT u.MaND, u.HoTen, u.AnhDaiDien, e.DiemElo AS Diem, e.SoTran, e.SoThang
                    FROM ELOMONHOC e JOIN NGUOIDUNG u ON u.MaND = e.MaND
-                  WHERE e.MaMon = ? AND e.SoTran > 0 AND u.TrangThai = 'Hoạt động'";
+                  WHERE e.MaMon = ? AND e.SoTran > 0 AND u.TrangThai = 'Hoạt động' AND u.Email <> 'bot@quizup.arena'";
         $p = [$mon];
         if ($phamVi === 'banbe') {
             $core .= " AND e.MaND IN $taiBanBe";
@@ -124,7 +124,7 @@ if ($phamVi === 'loai') {
             $core = "SELECT u.MaND, u.HoTen, u.AnhDaiDien, SUM(l.ThayDoi) AS Diem, COUNT(*) AS SoTran,
                             (SELECT AVG(x.DiemElo) FROM ELOMONHOC x WHERE x.MaND = l.MaND AND x.SoTran >= ?) AS EloHienTai
                        FROM LICHSUELO l JOIN NGUOIDUNG u ON u.MaND = l.MaND
-                      WHERE l.ThoiGian >= ? AND u.TrangThai = 'Hoạt động'"
+                      WHERE l.ThoiGian >= ? AND u.TrangThai = 'Hoạt động' AND u.Email <> 'bot@quizup.arena'"
                   . ($tatCaMon ? " AND l.MaND IN $taiBanBe" : '')
                   . ' GROUP BY u.MaND, u.HoTen, u.AnhDaiDien';
             $p = [$nMin, $tuNgay];
@@ -136,7 +136,7 @@ if ($phamVi === 'loai') {
                        FROM LICHSUELO l
                        JOIN NGUOIDUNG u ON u.MaND = l.MaND
                        JOIN ELOMONHOC e ON e.MaND = l.MaND AND e.MaMon = l.MaMon
-                      WHERE l.MaMon = ? AND l.ThoiGian >= ? AND u.TrangThai = 'Hoạt động'";
+                      WHERE l.MaMon = ? AND l.ThoiGian >= ? AND u.TrangThai = 'Hoạt động' AND u.Email <> 'bot@quizup.arena'";
             $p = [$mon, $tuNgay];
             if ($phamVi === 'banbe') {
                 $core .= " AND l.MaND IN $taiBanBe";
@@ -226,7 +226,7 @@ function bxhRutGon(int $n): string
 $thongKe = ['thanhvien' => 0, 'tran' => 0, 'cauhoi' => 0];
 $topMon = [];
 try {
-    $thongKe['thanhvien'] = (int) $pdo->query("SELECT COUNT(*) FROM NGUOIDUNG WHERE TrangThai = 'Hoạt động'")->fetchColumn();
+    $thongKe['thanhvien'] = (int) $pdo->query("SELECT COUNT(*) FROM NGUOIDUNG WHERE TrangThai = 'Hoạt động' AND Email <> 'bot@quizup.arena'")->fetchColumn();
     $thongKe['tran']      = (int) $pdo->query("SELECT COUNT(*) FROM TRANDAU WHERE TrangThai = 'Kết thúc'")->fetchColumn();
     $thongKe['cauhoi']    = (int) $pdo->query("SELECT COUNT(*) FROM CAUHOI WHERE TrangThai = 'Hiển thị'")->fetchColumn();
     $topMon = $pdo->query("SELECT m.MaMon, m.TenMon, COUNT(*) AS SoTran

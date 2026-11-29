@@ -1,5 +1,9 @@
 <?php
 // Header chung cho giao diện sinh viên
+if (!defined('BASE_URL')) {
+    http_response_code(403);
+    exit;
+}
 $tieuDe = $tieuDe ?? 'QUIZUP ARENA';
 $daDangNhap = Auth::clientId() !== null;
 $laAdminSV  = $daDangNhap && Auth::laAdminSinhVien();   // Admin đang ở khu sinh viên: ẩn Tìm trận và Đổi mật khẩu

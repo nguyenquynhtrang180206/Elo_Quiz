@@ -37,8 +37,12 @@ class Elo
         $b = (int) $ds[1]['MaND'];
         $kq = [$a => (string) $ds[0]['KetQua'], $b => (string) $ds[1]['KetQua']];
 
-        // Chống cày Elo ảo qua phòng PIN: quá 2 trận/24h cùng cặp chỉ đấu giao hữu, giữ nguyên Elo
-        if (ThachDau::vuotGioiHanEloCungCap($pdo, $maTran, $a, $b)) {
+        // Đấu với Bot AI hoặc quá 2 trận/24h cùng cặp qua phòng PIN: không cộng trừ Elo
+        if (
+            GhepDoi::laBot($pdo, $a)
+            || GhepDoi::laBot($pdo, $b)
+            || ThachDau::vuotGioiHanEloCungCap($pdo, $maTran, $a, $b)
+        ) {
             $pdo->prepare('UPDATE NGUOICHOITRANDAU SET EloSau = EloTruoc WHERE MaTran = ?')
                 ->execute([$maTran]);
             return;

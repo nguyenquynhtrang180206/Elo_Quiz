@@ -4,6 +4,9 @@
 
 class GhepDoi
 {
+    public const BOT_EMAIL = 'bot@quizup.arena';
+    public const BOT_TEN   = "i'm bot";
+
     // Khoảng giây mỗi lần nới rộng ngưỡng Elo ghép đôi thêm 1 bậc
     public const BUOC_NOI_GIAY = 10;
 
@@ -445,22 +448,21 @@ class GhepDoi
         return (bool) $st->fetchColumn();
     }
 
-    // Lấy hoặc khởi tạo tài khoản Bot Đấu Thần Máy
+    // Lấy hoặc khởi tạo tài khoản Bot AI duy nhất ("i'm bot")
     public static function layMaBot(PDO $pdo): int
     {
-        $st = $pdo->prepare("SELECT MaND FROM NGUOIDUNG WHERE Email = 'bot@quizup.arena'");
-        $st->execute();
+        $st = $pdo->prepare('SELECT MaND FROM NGUOIDUNG WHERE Email = ?');
+        $st->execute([self::BOT_EMAIL]);
         $id = $st->fetchColumn();
         if ($id) {
             return (int) $id;
         }
-        $hash = password_hash('bot_arena_2026', PASSWORD_DEFAULT);
-        $pdo->prepare("INSERT INTO NGUOIDUNG (HoTen, Email, MatKhau, TrangThai) VALUES ('Zombie Máy AI [Buckethead]', 'bot@quizup.arena', ?, 'Hoạt động')")
-            ->execute([$hash]);
+        $pdo->prepare("INSERT INTO NGUOIDUNG (HoTen, Email, MatKhau, TrangThai) VALUES (?, ?, '!BOT_ACCOUNT_NO_LOGIN!', 'Hoạt động')")
+            ->execute([self::BOT_TEN, self::BOT_EMAIL]);
         return (int) $pdo->lastInsertId();
     }
 
-    // Tạo trận đối kháng với Đấu Thần Máy (Bot AI)
+    // Tạo trận đối kháng với Bot AI ("i'm bot")
     public static function ghepVoiBot(PDO $pdo, int $maND, int $maMon, int $maKT, int $elo, int $soCau): ?int
     {
         $maBot = self::layMaBot($pdo);
@@ -468,21 +470,9 @@ class GhepDoi
             return null;
         }
 
-        // Chọn ngẫu nhiên tên Tướng Bot cho sống động
-        $dsTuongNames = [
-            'Zombie Máy AI [Buckethead]',
-            'Tiến Sĩ Zomboss [AI Thông Minh]',
-            'Chiến Binh Flag Zombie [AI]',
-            'Cây Đậu Băng [AI Thách Đấu]',
-            'Hoa Hướng Dương [AI Vui Vẻ]',
-            'Quả Óc Chó [AI Kiên Cường]'
-        ];
-        $tenBot = $dsTuongNames[array_rand($dsTuongNames)];
-        $pdo->prepare("UPDATE NGUOIDUNG SET HoTen = ? WHERE MaND = ?")->execute([$tenBot, $maBot]);
+        $pdo->prepare('UPDATE NGUOIDUNG SET HoTen = ? WHERE MaND = ?')->execute([self::BOT_TEN, $maBot]);
 
         $eloBot = max(800, $elo + rand(-35, 45));
-        $pdo->prepare('INSERT IGNORE INTO ELOMONHOC (MaND, MaMon, DiemElo) VALUES (?, ?, ?)')
-            ->execute([$maBot, $maMon, $eloBot]);
 
         // Hủy bất kỳ trận cũ dở dang của bot nếu có
         $st = $pdo->prepare("SELECT t.MaTran FROM NGUOICHOITRANDAU n JOIN TRANDAU t ON t.MaTran = n.MaTran WHERE n.MaND = ? AND t.TrangThai IN ('Đã ghép', 'Đang diễn ra')");

@@ -74,6 +74,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $loi[] = 'Vui lòng nhập địa chỉ email tài khoản của bạn.';
         } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 150) {
             $loi[] = 'Địa chỉ email không đúng định dạng.';
+        } elseif ($email === GhepDoi::BOT_EMAIL) {
+            $loi[] = 'Không tìm thấy tài khoản nào gắn với email này.';
         } else {
             DbSchema::damBao($pdo);
             $hanChe = RateLimiter::kiemTra('forgot_pw', $email);

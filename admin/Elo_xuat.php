@@ -103,14 +103,14 @@ $nMin = max(1, Config::int('SO_TRAN_TOI_THIEU_BXH', 10));
 
 // Truy vấn bảng xếp hạng theo môn hoặc toàn trường.
 if ($mon > 0) {
-    $from  = 'FROM ELOMONHOC e JOIN NGUOIDUNG n ON n.MaND = e.MaND WHERE e.MaMon = ?';
+    $from  = "FROM ELOMONHOC e JOIN NGUOIDUNG n ON n.MaND = e.MaND WHERE e.MaMon = ? AND n.Email <> 'bot@quizup.arena'";
     $tham  = [$mon];
     $cot   = 'n.MaND, n.HoTen, n.Email, n.TrangThai, e.DiemElo AS elo, e.SoTran, e.SoThang';
     $order = 'ORDER BY e.DiemElo DESC, e.SoTran DESC, n.MaND';
     $sqlDem = "SELECT COUNT(*) $from";
     $cotElo = 'e.DiemElo AS elo';
 } else {
-    $from  = 'FROM ELOMONHOC e JOIN NGUOIDUNG n ON n.MaND = e.MaND WHERE e.SoTran >= ? GROUP BY n.MaND, n.HoTen, n.Email, n.TrangThai';
+    $from  = "FROM ELOMONHOC e JOIN NGUOIDUNG n ON n.MaND = e.MaND WHERE e.SoTran >= ? AND n.Email <> 'bot@quizup.arena' GROUP BY n.MaND, n.HoTen, n.Email, n.TrangThai";
     $tham  = [$nMin];
     $cot   = 'n.MaND, n.HoTen, n.Email, n.TrangThai, ROUND(AVG(e.DiemElo)) AS elo, SUM(e.SoTran) AS SoTran, SUM(e.SoThang) AS SoThang';
     $order = 'ORDER BY AVG(e.DiemElo) DESC, SUM(e.SoTran) DESC, n.MaND';

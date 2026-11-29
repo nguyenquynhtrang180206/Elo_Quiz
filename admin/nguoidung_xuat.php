@@ -77,7 +77,7 @@ if ($buoc !== 'xemtruoc') {
 $coElo = in_array('elo', $truong, true);
 
 // Điều kiện lọc (đồng bộ với nguoidung.php).
-$dieuKien   = [];
+$dieuKien   = ["n.Email <> 'bot@quizup.arena'"];
 $tham       = [];
 $dieuKien[] = 'n.MaND NOT IN (SELECT MaND FROM ADMIN WHERE MaND IS NOT NULL)';   // Loại trừ tài khoản sinh viên liên kết của admin.
 if ($phamVi === 'loc') {

@@ -1,5 +1,9 @@
 <?php
 // Khung giao diện quản trị (sidebar trái), yêu cầu Auth::requireAdmin() trước khi nạp.
+if (!defined('BASE_URL')) {
+    http_response_code(403);
+    exit;
+}
 $tieuDe   = $tieuDe  ?? 'Quản trị';
 $mucChon  = $mucChon ?? '';
 $cssTrang = (array) ($cssTrang ?? []);

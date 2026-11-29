@@ -1,5 +1,9 @@
 <?php
 // Footer chung cho giao diện sinh viên
+if (!defined('BASE_URL')) {
+    http_response_code(403);
+    exit;
+}
 ?>
 </main>
 

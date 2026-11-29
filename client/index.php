@@ -77,7 +77,7 @@ if ($monUaThich > 0) {
             "SELECT r.* FROM (
                 SELECT u.MaND, u.HoTen, u.AnhDaiDien, e.DiemElo, e.SoTran, RANK() OVER (ORDER BY e.DiemElo DESC) AS Hang
                   FROM ELOMONHOC e JOIN NGUOIDUNG u ON u.MaND = e.MaND
-                 WHERE e.MaMon = ? AND e.SoTran > 0 AND u.TrangThai = 'Hoạt động'
+                 WHERE e.MaMon = ? AND e.SoTran > 0 AND u.TrangThai = 'Hoạt động' AND u.Email <> 'bot@quizup.arena'
              ) r ORDER BY r.Hang, r.SoTran DESC, r.MaND LIMIT 5"
         );
         $st->execute([$monUaThich]);
@@ -133,7 +133,7 @@ $tyLe = (int) $tong['SoTran'] > 0 ? round($tong['SoThang'] * 100 / $tong['SoTran
 // Thống kê nhanh trên banner
 $soMonMo = (int) $pdo->query("SELECT COUNT(*) FROM MONHOC WHERE TrangThai = 'Đang mở'")->fetchColumn();
 $soCauHoi = (int) $pdo->query("SELECT COUNT(*) FROM CAUHOI c JOIN MONHOC m ON m.MaMon = c.MaMon WHERE c.TrangThai = 'Hiển thị' AND m.TrangThai = 'Đang mở'")->fetchColumn();
-$soTuyenThu = (int) $pdo->query("SELECT COUNT(*) FROM NGUOIDUNG WHERE TrangThai = 'Hoạt động'")->fetchColumn();
+$soTuyenThu = (int) $pdo->query("SELECT COUNT(*) FROM NGUOIDUNG WHERE TrangThai = 'Hoạt động' AND Email <> 'bot@quizup.arena'")->fetchColumn();
 
 $linkThiDau = $tranDangCo !== null
     ? BASE_URL . '/client/phong.php?tran=' . (int) $tranDangCo
