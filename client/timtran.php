@@ -6,6 +6,7 @@ if (Auth::laAdminSinhVien()) {   // Tài khoản quản trị không tham gia th
 }
 
 
+// --- 1. Khởi tạo & Hàm phụ trợ ---
 $maND = Auth::clientId();   // Khách xem được môn/kỳ thi; vào hàng đợi và đề xuất môn cần đăng nhập
 $pdo  = Database::pdo();
 
@@ -92,6 +93,7 @@ if ($maND !== null) {
 
 $mon = (int) ($_GET['mon'] ?? 0);
 
+// --- 2. Endpoint AJAX (Ghép đôi, Ready Check, Phòng PIN) ---
 // AJAX: bật/tắt tự ghép máy khi đang chờ
 if (isset($_GET['ajax_toggle_bot'])) {
     header('Content-Type: application/json; charset=utf-8');
@@ -504,6 +506,7 @@ if (isset($_GET['ajax_check'])) {
     exit;
 }
 
+// --- 3. Xử lý POST (Chọn tướng, Vào/Hủy hàng đợi, Đề xuất môn) ---
 // Cấu hình luật chơi và tính điểm
 $soCau             = max(1, Config::int('SO_CAU', 10));
 $thoiGianMoiCau    = max(1, Config::int('THOI_GIAN_MOI_CAU', 15));
@@ -675,6 +678,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     redirect(BASE_URL . '/client/timtran.php');
 }
 
+// --- 4. Chuẩn bị dữ liệu & Trạng thái hiển thị ---
 $thongBao = flashTT();
 $pinQrHopLe = '';
 if (isset($_GET['phong']) && trim((string) $_GET['phong']) !== '') {
@@ -847,6 +851,7 @@ function renderPvzTopBattle(): string {
       . '</div>'
     . '</div>';
 }
+// --- 5. Giao diện Sảnh & Hộp thoại ---
 require __DIR__ . '/layout/header.php';
 
 $tuongChonId = $_SESSION['tuong_chon'] ?? 'sunflower';

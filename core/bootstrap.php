@@ -1,5 +1,7 @@
 <?php
 // Mọi trang đều bắt đầu bằng: require_once __DIR__ . '/../core/bootstrap.php';
+
+// --- 1. Cấu hình & múi giờ ---
 $cfg = require __DIR__ . '/../config/config.php';
 $GLOBALS['APP_CONFIG'] = $cfg;
 
@@ -7,13 +9,12 @@ date_default_timezone_set($cfg['timezone'] ?? 'Asia/Ho_Chi_Minh');
 error_reporting(E_ALL);
 ini_set('display_errors', !empty($cfg['debug']) ? '1' : '0');
 
-// BASE_URL: đường dẫn gốc của dự án trên web, tự tính (vd: /Elo_Quiz-main).
-// Dùng để viết link và đường dẫn CSS cho đúng dù thư mục đặt ở đâu trong htdocs.
+// --- 2. Đường dẫn gốc BASE_URL ---
 $goc  = str_replace('\\', '/', (string) realpath($_SERVER['DOCUMENT_ROOT'] ?? ''));
 $duan = str_replace('\\', '/', (string) realpath(__DIR__ . '/..'));
 define('BASE_URL', ($goc !== '' && stripos($duan, $goc) === 0) ? rtrim(substr($duan, strlen($goc)), '/') : '');
 
-// Autoloader tải class theo module (Database, Security, Game, Services, Support)
+// --- 3. Autoloader theo module ---
 spl_autoload_register(function (string $class): void {
     static $classMap = [
         // Database
@@ -82,13 +83,12 @@ spl_autoload_register(function (string $class): void {
     }
 });
 
-// Nạp các hàm tiện ích toàn cục (e, redirect, csrf_token, csrf_field,...)
+// --- 4. Nạp tiện ích & kết nối lõi ---
 require_once __DIR__ . '/Support/helpers.php';
-
-// Nạp các thành phần cốt lõi luôn cần thiết
 require_once __DIR__ . '/Database/Database.php';
 require_once __DIR__ . '/Database/Config.php';
 
+// --- 5. Khởi tạo Session an toàn ---
 if (PHP_SAPI !== 'cli' && session_status() === PHP_SESSION_NONE && !headers_sent()) {
     session_set_cookie_params([
         'httponly' => true,

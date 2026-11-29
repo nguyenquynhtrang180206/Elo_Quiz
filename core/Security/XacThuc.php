@@ -16,6 +16,8 @@ class XacThuc
     private static ?array $thongTinClient = null;
     private static ?array $thongTinAdmin  = null;
 
+    // --- 1. Kiểm tra trạng thái & Gác cổng Guard ---
+
     public static function clientId(): ?int
     {
         if (!self::$daKiemTraClient) {
@@ -83,6 +85,8 @@ class XacThuc
             session_regenerate_id(true);
         }
     }
+
+    // --- 2. Đăng nhập tập trung & Adaptive 2FA ---
 
     /**
      * Đăng nhập tập trung cho guard 'client' hoặc 'admin' (kèm 2FA và remember-me).
@@ -300,6 +304,8 @@ class XacThuc
         return ['ok' => true, 'loi' => null];
     }
 
+    // --- 3. Đăng xuất & Cầu nối Admin sang khu Sinh viên ---
+
     /** Đăng xuất theo guard ('client' hoặc 'admin'). */
     public static function dangXuat(string $guard): void
     {
@@ -381,6 +387,8 @@ class XacThuc
         $_SESSION['nd_la_admin'] = $maAdmin;
         self::$daKiemTraClient   = false;
     }
+
+    // --- 4. Kích hoạt & Đồng bộ phiên thực tế ---
 
     private static function kichHoatPhienAdmin(int $maAdmin, string $matKhauHash, bool $luuThietBiTinCay): void
     {
@@ -511,6 +519,8 @@ class XacThuc
             self::$thongTinClient = $nd;
         }
     }
+
+    // --- 5. Cookie chữ ký số HMAC-SHA256 ---
 
     private static function chuKyTrinhDuyet(): string
     {

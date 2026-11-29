@@ -2,6 +2,7 @@
 // Trang chủ QUIZUP ARENA
 require_once __DIR__ . '/../core/bootstrap.php';
 
+// --- 1. Khởi tạo & Xác định môn nổi bật ---
 $pdo = Database::pdo();
 $maND = Auth::clientId();
 
@@ -57,7 +58,7 @@ if ($maND !== null) {
     $monUaThich = (int) $st->fetchColumn();
 }
 
-// Khách hoặc người chưa đấu trận nào thì lấy môn có nhiều lượt đấu nhất
+// --- 2. Truy vấn dữ liệu hiển thị (BXH, Top 3, Trận gần nhất, Bài viết, Thống kê) ---
 if ($monUaThich === 0) {
     $monUaThich = (int) $pdo->query(
         "SELECT e.MaMon FROM ELOMONHOC e JOIN MONHOC m ON m.MaMon = e.MaMon
@@ -139,6 +140,7 @@ $linkThiDau = $tranDangCo !== null
     : BASE_URL . '/client/timtran.php';
 $nhanThiDau = $tranDangCo !== null ? 'Vào phòng thi đấu' : 'Bắt đầu thi đấu';
 
+// --- 3. Giao diện Trang chủ ---
 $tieuDe = 'Trang chủ';
 $cssTrang = 'index';
 require __DIR__ . '/layout/header.php';
