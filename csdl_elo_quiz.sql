@@ -1,9 +1,7 @@
 -- =====================================================================
--- BẢN SAO LƯU CƠ SỞ DỮ LIỆU ĐẦY ĐỦ (FULL LIVE DUMP - QUIZUP ARENA)
+-- BẢN CƠ SỞ DỮ LIỆU ĐẦY ĐỦ
 -- Tên CSDL: elo_quiz
--- Thời điểm xuất: 2026-11-26 19:51:29
--- Bao gồm toàn bộ cấu trúc 29 bảng và MỌI dữ liệu người dùng đã thao tác trên web
--- (Tài khoản, bài đăng, bình luận, ảnh đính kèm, trận đấu, Elo, bạn bè, thông báo, lịch sử...)
+-- Bao gồm toàn bộ cấu trúc 29 bảng 
 -- =====================================================================
 
 SET NAMES utf8mb4;
@@ -48,7 +46,7 @@ INSERT INTO `CAUHINH` (`MaCauHinh`, `TenCauHinh`, `GiaTri`, `MoTa`) VALUES
   (17, 'NGUONG_BIEN_DONG_ELO', '150', 'Elo tăng/giảm quá mức này trong khoảng thời gian bên dưới thì cảnh báo'),
   (18, 'KHOANG_BIEN_DONG_ELO', '24', 'Khoảng thời gian xét biến động Elo (giờ)'),
   (19, 'MIN_LUOT_DO_KHO', '1', 'Số lượt trả lời tối thiểu để một câu hỏi được xét độ khó theo dữ liệu thật (Ngân hàng câu hỏi)'),
-  (25, 'SCHEMA_VERSION', '9', 'Phiên bản cấu trúc CSDL chuẩn hóa');
+  (25, 'SCHEMA_VERSION', '11', 'Phiên bản cấu trúc CSDL chuẩn hóa');
 
 -- ---------------------------------------------------------------------
 -- Bảng: `LOAIKYTHI`
@@ -88,7 +86,7 @@ CREATE TABLE IF NOT EXISTS `NGUOIDUNG` (
   UNIQUE KEY `uq_nguoidung_email` (`Email`)
 ) ENGINE=InnoDB AUTO_INCREMENT=1000012 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
--- Dữ liệu của bảng `NGUOIDUNG` (25 dòng)
+-- Dữ liệu của bảng `NGUOIDUNG`
 INSERT INTO `NGUOIDUNG` (`MaND`, `HoTen`, `Email`, `MatKhau`, `AnhDaiDien`, `Lop`, `Khoa`, `TrangThai`, `NgayTao`, `NgayDoiMatKhau`, `TuongChon`, `ChoPhepBot`) VALUES
   (1, 'Nguyễn Văn An', 'an@test.com', '$argon2id$v=19$m=65536,t=4,p=2$Z0dtREZhckkzS0pVY1AzLw$Le22AD/w9T4wXZBES1bTcxC8o1aHOSUZv/Qr77JIijQ', NULL, 'CNTT01', 'Công nghệ thông tin', 'Hoạt động', '2026-11-02 14:18:49', '2026-11-05 01:26:19', 'sunflower', 1),
   (2, 'Trần Thị Bình', 'binh@test.com', '$2y$10$5MOB9RsdS2KQ7u7XSozfRegxPg6munieu4rdL6h9RQKMYgbtH0RTy', NULL, 'CNTT01', 'Công nghệ thông tin', 'Hoạt động', '2026-11-02 14:18:49', '2026-11-02 14:18:49', 'sunflower', 1),
@@ -103,7 +101,7 @@ INSERT INTO `NGUOIDUNG` (`MaND`, `HoTen`, `Email`, `MatKhau`, `AnhDaiDien`, `Lop
   (18, 'mmmmmmmmmm', 'nguyenthitrang15122006@gmail.com', '$2y$10$rTAIU7oxcDF2i7V0hWtQhuE2Bmq.T8OXF6frxeG9Vrn2KNIIPohsi', NULL, NULL, NULL, 'Hoạt động', '2026-11-09 20:51:34', '2026-11-09 20:51:34', 'sunflower', 1),
   (19, 'aaaaaa', 'hahaa@gmail.com', '$2y$10$jENVPXWyWHdDq8r7bfzHl./5QR598gvQByEJoYLjjei3x10iLznkG', NULL, NULL, NULL, 'Hoạt động', '2026-11-09 22:23:51', '2026-11-09 22:23:51', 'sunflower', 1),
   (20, 's3', 's3@gmail.com', '$2y$10$DdXmUX5ydXMvyWQJZqK18effjDbR21RPOR96djA890v/eEkBWuT/u', NULL, NULL, NULL, 'Hoạt động', '2026-11-09 22:30:56', '2026-11-09 22:30:56', 'sunflower', 1),
-  (999999, 'Zombie Máy AI [Buckethead]', 'bot@quizup.arena', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', NULL, NULL, NULL, 'Hoạt động', '2026-11-13 21:57:57', '2026-11-13 21:57:57', 'sunflower', 1),
+  (999999, 'i''m bot', 'bot@quizup.arena', '!BOT_ACCOUNT_NO_LOGIN!', NULL, NULL, NULL, 'Hoạt động', '2026-11-13 21:57:57', '2026-11-13 21:57:57', 'sunflower', 1),
   (1000000, 'NTQT', 'nguyenquynhtrang180206@gmail.com', '$argon2id$v=19$m=65536,t=4,p=2$SHN2My9MbVp4MmxYQnozcA$Sy9F0bAmSqXBxg0ZXMTCyRF/6iupU9FtZDmohLNY33U', 'uploads/avatars/2cf4488e4b800988bfc70f1cd6d0ff64.png', NULL, NULL, 'Hoạt động', '2026-11-13 22:40:23', '2026-11-13 22:40:23', 'sunflower', 0),
   (1000001, 'Ngồi trong tolet gào thét tên em 😂', 'trangthubui918@gmail.com', '$argon2id$v=19$m=65536,t=4,p=2$QTRtSWZlQldYRFUzZTg1Sg$ODsPyY4idvWU61S+Ol8c1XHwjYXyIYyMu6yx2VZ0K4I', NULL, NULL, NULL, 'Hoạt động', '2026-11-13 22:53:40', '2026-11-13 22:53:40', 'sunflower', 1),
   (1000002, 'Ngồi trong tolet gào thét tên em 😂', 'buithutrang143@gmail.com', '$argon2id$v=19$m=65536,t=4,p=2$SDl3TVcwN2IyanFGa2hpZA$ufnB+7c/ozUqUUp4xt2avpr5OWKsM4IwZeJA+Yr7HnU', 'uploads/avatars/3728ca7e788d8d688e622f2171738bfe.jpg', NULL, NULL, 'Hoạt động', '2026-11-13 23:01:42', '2026-11-13 23:01:42', 'sunflower', 1),
@@ -1736,12 +1734,6 @@ INSERT INTO `ELOMONHOC` (`MaND`, `MaMon`, `DiemElo`, `SoTran`, `SoThang`, `SoThu
   (8, 5, 1016, 1, 1, 0, 0),
   (10, 1, 1016, 1, 1, 0, 0),
   (10, 6, 1000, 0, 0, 0, 0),
-  (999999, 1, 1020, 2, 1, 1, 0),
-  (999999, 2, 1002, 1, 1, 0, 0),
-  (999999, 3, 974, 8, 5, 3, 0),
-  (999999, 6, 1008, 1, 1, 0, 0),
-  (999999, 8, 1087, 3, 3, 0, 0),
-  (999999, 12, 951, 1, 0, 1, 0),
   (1000000, 1, 984, 1, 0, 1, 0),
   (1000000, 2, 983, 1, 0, 1, 0),
   (1000000, 3, 920, 8, 1, 7, 0),
@@ -2731,43 +2723,27 @@ INSERT INTO `LICHSUELO` (`MaLichSu`, `MaND`, `MaMon`, `MaTran`, `EloTruoc`, `Elo
   (46, 1000003, 6, 23, 1000, 984, -16, '2026-11-13 23:56:49'),
   (47, 1000000, 5, 24, 1000, 984, -16, '2026-11-13 23:59:36'),
   (48, 1000003, 5, 24, 1000, 1016, 16, '2026-11-13 23:59:36'),
-  (49, 999999, 6, 26, 992, 1008, 16, '2026-11-19 13:20:48'),
   (50, 1000004, 6, 26, 1000, 984, -16, '2026-11-19 13:20:48'),
-  (51, 999999, 12, 27, 965, 951, -14, '2026-11-19 13:26:06'),
   (52, 1000004, 12, 27, 1000, 1014, 14, '2026-11-19 13:26:06'),
-  (53, 999999, 3, 28, 956, 973, 17, '2026-11-19 16:10:16'),
   (54, 1000000, 3, 28, 984, 967, -17, '2026-11-19 16:10:16'),
   (55, 1000000, 3, 29, 967, 953, -14, '2026-11-19 16:12:11'),
   (56, 1000007, 3, 29, 1000, 1014, 14, '2026-11-19 16:12:11'),
-  (57, 999999, 2, 30, 985, 1002, 17, '2026-11-19 16:36:54'),
   (58, 1000000, 2, 30, 1000, 983, -17, '2026-11-19 16:36:54'),
-  (59, 999999, 8, 31, 1044, 1061, 17, '2026-11-19 16:38:17'),
   (60, 1000000, 8, 31, 1056, 1039, -17, '2026-11-19 16:38:17'),
-  (61, 999999, 3, 32, 973, 988, 15, '2026-11-19 16:46:39'),
   (62, 1000000, 3, 32, 953, 938, -15, '2026-11-19 16:46:39'),
-  (63, 999999, 1, 33, 1023, 1038, 15, '2026-11-19 16:46:58'),
   (64, 1000007, 1, 33, 1000, 985, -15, '2026-11-19 16:46:58'),
-  (65, 999999, 3, 37, 988, 1002, 14, '2026-11-19 17:29:24'),
   (66, 1000000, 3, 37, 938, 924, -14, '2026-11-19 17:29:24'),
-  (67, 999999, 3, 38, 1002, 1014, 12, '2026-11-19 17:29:55'),
   (68, 1000000, 3, 38, 924, 912, -12, '2026-11-19 17:29:55'),
-  (69, 999999, 3, 39, 1014, 993, -21, '2026-11-19 17:34:30'),
   (70, 1000000, 3, 39, 912, 933, 21, '2026-11-19 17:34:30'),
-  (71, 999999, 3, 40, 993, 1006, 13, '2026-11-19 17:36:28'),
   (72, 1000000, 3, 40, 933, 920, -13, '2026-11-19 17:36:28'),
-  (73, 999999, 8, 41, 1061, 1074, 13, '2026-11-19 17:47:51'),
   (74, 1000007, 8, 41, 1000, 987, -13, '2026-11-19 17:47:51'),
   (75, 1000007, 8, 42, 987, 972, -15, '2026-11-19 17:49:18'),
   (76, 1000008, 8, 42, 1000, 1015, 15, '2026-11-19 17:49:18'),
   (77, 1000007, 3, 43, 1014, 997, -17, '2026-11-19 18:00:34'),
   (78, 1000008, 3, 43, 1000, 1017, 17, '2026-11-19 18:00:34'),
-  (79, 999999, 8, 44, 1074, 1087, 13, '2026-11-24 22:30:23'),
   (80, 1000010, 8, 44, 1000, 987, -13, '2026-11-24 22:30:23'),
-  (81, 999999, 3, 45, 1006, 990, -16, '2026-11-25 07:11:04'),
   (82, 1000011, 3, 45, 1000, 1016, 16, '2026-11-25 07:11:04'),
-  (83, 999999, 3, 46, 990, 974, -16, '2026-11-26 18:57:37'),
   (84, 1000005, 3, 46, 1000, 1016, 16, '2026-11-26 18:57:37'),
-  (85, 999999, 1, 47, 1038, 1020, -18, '2026-11-26 19:02:02'),
   (86, 1000005, 1, 47, 1000, 1018, 18, '2026-11-26 19:02:02');
 
 -- ---------------------------------------------------------------------
