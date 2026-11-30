@@ -200,12 +200,15 @@
     veNhan();
   })();
 
-  // Chọn hàng loạt
-  var tatCa = document.getElementById('cdmChonTatCa');
-  var hl = document.getElementById('formHangLoat');
-  var soChon = document.getElementById('cdmSoChon');
-  var cacHang = Array.prototype.slice.call(document.querySelectorAll('.cdm-chon-hang'));
+  // Chọn hàng loạt (dùng truy vấn động & event delegation để tương thích cập nhật DOM mềm)
+  function layCacHang() {
+    return Array.prototype.slice.call(document.querySelectorAll('.cdm-chon-hang'));
+  }
   function capNhatHL() {
+    var cacHang = layCacHang();
+    var tatCa = document.getElementById('cdmChonTatCa');
+    var hl = document.getElementById('formHangLoat');
+    var soChon = document.getElementById('cdmSoChon');
     var n = cacHang.filter(function (c) { return c.checked; }).length;
     if (soChon) { soChon.textContent = String(n); }
     if (hl) { hl.hidden = n === 0; }
@@ -215,20 +218,24 @@
       tatCa.indeterminate = n > 0 && n < kha;
     }
   }
-  cacHang.forEach(function (c) { c.addEventListener('change', capNhatHL); });
-  if (tatCa) {
-    tatCa.addEventListener('change', function () {
-      cacHang.forEach(function (c) { if (!c.disabled) { c.checked = tatCa.checked; } });
+  document.addEventListener('change', function (ev) {
+    var t = ev.target;
+    if (!t) { return; }
+    if (t.id === 'cdmChonTatCa') {
+      layCacHang().forEach(function (c) { if (!c.disabled) { c.checked = t.checked; } });
       capNhatHL();
-    });
-  }
-  if (hl) {
-    hl.addEventListener('submit', function (ev) {
-      var nut = ev.submitter, hanh = nut ? nut.textContent.trim() : 'xử lý';
-      var n = soChon ? soChon.textContent : '';
-      if (!window.confirm(hanh + ' ' + n + ' mục với cùng một lý do?')) { ev.preventDefault(); }
-    });
-  }
+    } else if (t.classList && t.classList.contains('cdm-chon-hang')) {
+      capNhatHL();
+    }
+  });
+  document.addEventListener('submit', function (ev) {
+    var hl = ev.target;
+    if (!hl || hl.id !== 'formHangLoat') { return; }
+    var nut = ev.submitter, hanh = nut ? nut.textContent.trim() : 'xử lý';
+    var soChon = document.getElementById('cdmSoChon');
+    var n = soChon ? soChon.textContent : '';
+    if (!window.confirm(hanh + ' ' + n + ' mục với cùng một lý do?')) { ev.preventDefault(); }
+  });
 
   /* Điện thoại: nút "Bộ lọc" mở / đóng ô Môn, Sắp xếp và các chip lọc */
   var boLoc = document.getElementById('cdmBoLoc'), nutLoc = document.getElementById('cdmNutLoc');
@@ -240,19 +247,19 @@
   }
 
   /* Điện thoại: nút "Chọn" bật chế độ chọn nhiều (hiện ô tích + thanh xử lý ở đáy); bấm lại để thoát và bỏ chọn hết */
-  var nutChon = document.getElementById('cdmCheDoChon');
-  if (nutChon) {
+  document.addEventListener('click', function (ev) {
+    var nutChon = ev.target.closest ? ev.target.closest('#cdmCheDoChon') : null;
+    if (!nutChon) { return; }
     var khungDs = nutChon.closest('.cdm-ds');
-    nutChon.addEventListener('click', function () {
-      var bat = khungDs.classList.toggle('chon-mode');
-      nutChon.setAttribute('aria-pressed', bat ? 'true' : 'false');
-      nutChon.textContent = bat ? 'Xong' : 'Chọn';
-      if (!bat) {
-        cacHang.forEach(function (c) { c.checked = false; });
-        capNhatHL();
-      }
-    });
-  }
+    if (!khungDs) { return; }
+    var bat = khungDs.classList.toggle('chon-mode');
+    nutChon.setAttribute('aria-pressed', bat ? 'true' : 'false');
+    nutChon.textContent = bat ? 'Xong' : 'Chọn';
+    if (!bat) {
+      layCacHang().forEach(function (c) { c.checked = false; });
+      capNhatHL();
+    }
+  });
 
   // Khung xử lý bên phải
   var form = document.getElementById('cdmFormXuLy');
@@ -277,12 +284,13 @@
     var macDinh = { hd: form.dataset.hd0, ma: form.dataset.ma0, tieuDe: form.dataset.tieude0, nut: form.dataset.nut0 };
 
     // Bấm "Ẩn"/"Hiện lại" ở một bình luận: chuyển mục tiêu sang bình luận đó
-    document.querySelectorAll('[data-doi-muc-tieu]').forEach(function (b) {
-      b.addEventListener('click', function () {
-        document.querySelectorAll('.cdm-bl').forEach(function (r) { r.classList.remove('dang-chon-bl'); });
-        b.closest('.cdm-bl').classList.add('dang-chon-bl');
-        datMucTieu({ hd: b.dataset.hd, ma: b.dataset.ma, tieuDe: b.dataset.tieude, nut: b.dataset.nut }, false);
-      });
+    document.addEventListener('click', function (ev) {
+      var b = ev.target.closest ? ev.target.closest('[data-doi-muc-tieu]') : null;
+      if (!b) { return; }
+      document.querySelectorAll('.cdm-bl').forEach(function (r) { r.classList.remove('dang-chon-bl'); });
+      var row = b.closest('.cdm-bl');
+      if (row) { row.classList.add('dang-chon-bl'); }
+      datMucTieu({ hd: b.dataset.hd, ma: b.dataset.ma, tieuDe: b.dataset.tieude, nut: b.dataset.nut }, false);
     });
     if (nutVe) {
       nutVe.addEventListener('click', function () {

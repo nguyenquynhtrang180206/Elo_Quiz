@@ -13,3 +13,8 @@ storage/
 .gemini/
 *.tmp
 
+# Tài liệu Word & file khóa tạm của Office
+*.doc
+*.docx
+~$*
+

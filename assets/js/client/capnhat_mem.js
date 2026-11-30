@@ -46,6 +46,7 @@
     }
     veNeo(neo);
     document.dispatchEvent(new CustomEvent('mem:capnhat'));
+    if (typeof window.__memDongBoChuKy === 'function') { window.__memDongBoChuKy(); }
   }
 
   // Đọc xong nội dung phản hồi (JSON hoặc HTML) để dùng cho cả tải thường lẫn tải trước
@@ -221,5 +222,130 @@
   window.addEventListener('popstate', function () {
     if (!document.querySelector('[data-mem-links]')) { return; }
     moMem(window.location.href, layNeo(null), 'giu');
+  });
+
+  // Kiểm tra ngầm mỗi 12 giây và hiện pill nổi khi có cập nhật mới (không tự thay DOM để tránh nhảy màn hình)
+  var chuKyBoQua = '';
+  var banMoi = null;
+  var dangKiemTra = false;
+  var pill = null;
+
+  function chuKyVung(root) {
+    var ds = root.querySelectorAll('[data-mem-vung]');
+    if (!ds.length) { return ''; }
+    var buf = [];
+    for (var i = 0; i < ds.length; i++) {
+      var ban = ds[i].cloneNode(true);
+      ban.querySelectorAll('script, style, input[name="csrf"]').forEach(function (el) { el.remove(); });
+      var txt = (ban.innerHTML || '')
+        .replace(/vừa xong|\d+\s*(?:giây|phút|giờ|ngày)\s*trước/gi, '#TG#')
+        .replace(/\s+/g, ' ')
+        .trim();
+      buf.push(ds[i].getAttribute('data-mem-vung') + ':' + txt);
+    }
+    return buf.join('|');
+  }
+
+  function anPill() {
+    if (pill) { pill.hidden = true; }
+  }
+
+  function taoPill() {
+    if (pill) { return pill; }
+    pill = document.createElement('div');
+    pill.id = 'memUpdatePill';
+    pill.hidden = true;
+    pill.style.cssText = 'position:fixed;top:74px;left:50%;transform:translateX(-50%);z-index:950;' +
+      'display:flex;align-items:center;gap:6px;padding:6px 10px 6px 14px;border-radius:999px;' +
+      'background:rgba(8,20,56,0.94);border:1.5px solid rgba(0,217,255,0.75);' +
+      'box-shadow:0 10px 28px rgba(0,0,0,0.55),0 0 18px rgba(0,217,255,0.3);backdrop-filter:blur(10px);';
+
+    var btnTai = document.createElement('button');
+    btnTai.type = 'button';
+    btnTai.textContent = '✨ Có cập nhật mới — Bấm để xem';
+    btnTai.style.cssText = 'background:none;border:0;color:#8AF5FF;font-weight:700;font-size:13px;cursor:pointer;padding:2px 4px;white-space:nowrap;';
+    btnTai.addEventListener('click', function () {
+      if (!banMoi) { anPill(); return; }
+      var cap = banMoi;
+      banMoi = null;
+      boNho = {};
+      thayVung(cap.res, cap.html, { id: '', top: 0, y: window.scrollY }, 'giu');
+    });
+
+    var btnDong = document.createElement('button');
+    btnDong.type = 'button';
+    btnDong.setAttribute('aria-label', 'Đóng thông báo');
+    btnDong.textContent = '×';
+    btnDong.style.cssText = 'background:rgba(255,255,255,0.08);border:0;color:#cbd5e1;width:22px;height:22px;' +
+      'border-radius:50%;cursor:pointer;font-size:15px;line-height:1;display:inline-flex;align-items:center;justify-content:center;';
+    btnDong.addEventListener('click', function () {
+      if (banMoi && banMoi.chuKy) { chuKyBoQua = banMoi.chuKy; }
+      banMoi = null;
+      anPill();
+    });
+
+    pill.appendChild(btnTai);
+    pill.appendChild(btnDong);
+    document.body.appendChild(pill);
+    return pill;
+  }
+
+  function hienPill() {
+    var el = taoPill();
+    el.hidden = false;
+  }
+
+  window.__memDongBoChuKy = function () {
+    banMoi = null;
+    chuKyBoQua = '';
+    anPill();
+  };
+
+  function dangBanDocHoacGo() {
+    if (document.hidden) { return true; }
+    var active = document.activeElement;
+    if (active && /^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName)) { return true; }
+    if (document.querySelector('dialog[open], .modal-nen:not([hidden]), .cd-modal.mo, .cd-nen.mo')) { return true; }
+    var sel = window.getSelection ? String(window.getSelection()) : '';
+    return sel.trim().length > 0;
+  }
+
+  function kiemTraNgam() {
+    if (dangKiemTra || banMoi !== null || dangBanDocHoacGo()) { return; }
+    var hienTai = chuKyVung(document);
+    if (!hienTai) { return; }
+
+    dangKiemTra = true;
+    fetch(window.location.href, {
+      credentials: 'same-origin',
+      cache: 'no-store',
+      headers: { 'X-Requested-With': 'XMLHttpRequest' }
+    })
+      .then(function (res) {
+        if (!res.ok || (res.headers.get('content-type') || '').indexOf('html') === -1) { return null; }
+        return res.text().then(function (html) { return { res: res, html: html }; });
+      })
+      .then(function (kq) {
+        if (!kq || !kq.html || dangBanDocHoacGo()) { return; }
+        var doc = new DOMParser().parseFromString(kq.html, 'text/html');
+        var moi = chuKyVung(doc);
+        if (moi !== '' && moi !== hienTai && moi !== chuKyBoQua) {
+          if (window.scrollY < 160) {
+            boNho = {};
+            thayVung(kq.res, kq.html, { id: '', top: 0, y: window.scrollY }, 'giu');
+          } else {
+            banMoi = { res: kq.res, html: kq.html, chuKy: moi };
+            hienPill();
+          }
+        }
+      })
+      .catch(function () {})
+      .finally(function () { dangKiemTra = false; });
+  }
+
+  window.addEventListener('load', function () {
+    if (document.querySelector('[data-mem-vung]')) {
+      setInterval(kiemTraNgam, 10000);
+    }
   });
 })();

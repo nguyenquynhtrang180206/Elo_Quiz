@@ -153,5 +153,6 @@ if (!defined('BASE_URL')) {
 <?php foreach ((array) ($jsTrang ?? []) as $f): ?>
 <script src="<?= e(BASE_URL) ?>/assets/js/client/<?= e($f) ?>.js?v=<?= (int) @filemtime(__DIR__ . '/../../assets/js/client/' . $f . '.js') ?>"></script>
 <?php endforeach; ?>
+<script src="<?= e(BASE_URL) ?>/assets/js/client/tu_capnhat.js?v=<?= (int) @filemtime(__DIR__ . '/../../assets/js/client/tu_capnhat.js') ?>"></script>
 </body>
 </html>

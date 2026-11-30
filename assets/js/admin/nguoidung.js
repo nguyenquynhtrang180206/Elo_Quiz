@@ -38,23 +38,23 @@
   var $ = function (id) { return document.getElementById(id); };
   var nutXacNhan = $('ndHopXacNhan');
 
-  document.querySelectorAll('.nd-khoa-nut').forEach(function (nut) {
-    nut.addEventListener('click', function () {
-      var khoa = nut.getAttribute('data-hanh-dong') === 'khoa';
-      var ten = nut.getAttribute('data-ten') || '';
-      $('ndHopId').value = nut.getAttribute('data-id');
-      $('ndHopHanhDong').value = khoa ? 'khoa' : 'mokhoa';
-      $('ndHopTieuDe').textContent = khoa ? 'Khóa tài khoản' : 'Mở khóa tài khoản';
-      $('ndHopMoTa').textContent = khoa
-        ? 'Khóa "' + ten + '": người này sẽ không đăng nhập được nữa. Hệ thống gửi thông báo cho người dùng và ghi vào nhật ký quản trị.'
-        : 'Mở khóa "' + ten + '": người này đăng nhập lại được. Hệ thống gửi thông báo cho người dùng và ghi vào nhật ký quản trị.';
-      $('ndHopNhanLyDo').textContent = khoa ? 'Lý do (người dùng sẽ thấy trong thông báo)' : 'Ghi chú (không bắt buộc)';
-      $('ndHopLyDo').value = '';
-      nutXacNhan.textContent = khoa ? 'Khóa tài khoản' : 'Mở khóa';
-      nutXacNhan.className = 'nd-nut ' + (khoa ? 'nd-nut-do' : 'nd-nut-xanh');
-      hop.showModal();
-      $('ndHopLyDo').focus();
-    });
+  document.addEventListener('click', function (ev) {
+    var nut = ev.target.closest ? ev.target.closest('.nd-khoa-nut') : null;
+    if (!nut) { return; }
+    var khoa = nut.getAttribute('data-hanh-dong') === 'khoa';
+    var ten = nut.getAttribute('data-ten') || '';
+    $('ndHopId').value = nut.getAttribute('data-id');
+    $('ndHopHanhDong').value = khoa ? 'khoa' : 'mokhoa';
+    $('ndHopTieuDe').textContent = khoa ? 'Khóa tài khoản' : 'Mở khóa tài khoản';
+    $('ndHopMoTa').textContent = khoa
+      ? 'Khóa "' + ten + '": người này sẽ không đăng nhập được nữa. Hệ thống gửi thông báo cho người dùng và ghi vào nhật ký quản trị.'
+      : 'Mở khóa "' + ten + '": người này đăng nhập lại được. Hệ thống gửi thông báo cho người dùng và ghi vào nhật ký quản trị.';
+    $('ndHopNhanLyDo').textContent = khoa ? 'Lý do (người dùng sẽ thấy trong thông báo)' : 'Ghi chú (không bắt buộc)';
+    $('ndHopLyDo').value = '';
+    nutXacNhan.textContent = khoa ? 'Khóa tài khoản' : 'Mở khóa';
+    nutXacNhan.className = 'nd-nut ' + (khoa ? 'nd-nut-do' : 'nd-nut-xanh');
+    hop.showModal();
+    $('ndHopLyDo').focus();
   });
   $('ndHopHuy').addEventListener('click', function () { hop.close(); });
   hop.addEventListener('click', function (ev) { if (ev.target === hop) { hop.close(); } });
