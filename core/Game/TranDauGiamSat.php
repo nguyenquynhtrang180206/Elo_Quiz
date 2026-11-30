@@ -43,6 +43,15 @@ final class TranDauGiamSat
         return null;
     }
 
+    // Chuyển lý do kết thúc sang góc nhìn trung lập cho giao diện quản trị
+    public static function lyDoHienThi(?string $lyDo): string
+    {
+        if ($lyDo === 'Đối thủ bỏ trận (xử thua)') {
+            return 'Có người bỏ trận (xử thua)';
+        }
+        return (string) ($lyDo ?? '');
+    }
+
     // 231 giây -> "3p 51s"; null -> "—"
     public static function thoiLuong($giay): string
     {

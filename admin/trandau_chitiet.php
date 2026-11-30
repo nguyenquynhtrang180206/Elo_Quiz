@@ -163,7 +163,7 @@ require __DIR__ . '/layout/header.php';
         <div><dt>Bắt đầu</dt><dd><?= e($ngay($tran['ThoiGianBatDau'])) ?></dd></div>
         <div><dt>Kết thúc</dt><dd><?= e($ngay($tran['ThoiGianKetThuc'])) ?></dd></div>
         <div><dt>Thời lượng</dt><dd><?= e(TranDauGiamSat::thoiLuong($tran['giay_tong'] ?? ($dangChay ? $tran['giay_dien_ra'] : null))) ?></dd></div>
-        <div><dt>Lý do kết thúc</dt><dd><?= e($tran['LyDoKetThuc'] ?: '—') ?></dd></div>
+        <div><dt>Lý do kết thúc</dt><dd><?= e(TranDauGiamSat::lyDoHienThi($tran['LyDoKetThuc']) ?: '—') ?></dd></div>
       </dl>
     </section>
 

@@ -405,6 +405,16 @@ require __DIR__ . '/layout/header.php';
     $isWin = ($kq === 'Thắng');
     $isLose = ($kq === 'Thua');
     $dEloToi = ($toi['EloSau'] !== null) ? ((int) $toi['EloSau'] - (int) $toi['EloTruoc']) : 0;
+    $lyDoGoc = (string) ($tran['LyDoKetThuc'] ?? '');
+    $lyDoHienThi = match ($lyDoGoc) {
+        'Đối thủ bỏ trận (xử thua)' => $isWin
+            ? 'Đối thủ đã bỏ trận hoặc mất kết nối — bạn được xử thắng'
+            : 'Bạn đã bỏ trận hoặc mất kết nối (bị xử thua)',
+        'Chịu thua' => $isWin
+            ? 'Đối thủ đã đầu hàng — bạn giành chiến thắng'
+            : 'Bạn đã chủ động đầu hàng',
+        default => $lyDoGoc,
+    };
     ?>
     <div class="post-match-ceremony card <?= $isWin ? 'win-ceremony' : ($isLose ? 'lose-ceremony' : 'draw-ceremony') ?>">
       <div class="pet-corner tl"></div><div class="pet-corner tr"></div>
@@ -424,7 +434,7 @@ require __DIR__ . '/layout/header.php';
           <div class="ceremony-status-tag">STALEMATE</div>
           <h2 class="ceremony-main-title draw-glow">DRAW &middot; HÒA ĐẤU</h2>
         <?php endif; ?>
-        <p class="ceremony-sub"><?= e($tran['LyDoKetThuc']) ?></p>
+        <p class="ceremony-sub"><?= e($lyDoHienThi) ?></p>
       </div>
 
       <div class="ceremony-podium-grid">

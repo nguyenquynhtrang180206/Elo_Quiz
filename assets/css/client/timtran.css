@@ -5515,3 +5515,86 @@ input.vip-mon-search-input:focus,
     font-size: 0.92rem;
   }
 }
+
+/* Chuẩn hóa hiển thị Radar tìm trận trên điện thoại (chống tràn ngang và bóp chữ) */
+.timtran-container,
+.radar-card,
+.radar-core-stage,
+.radar-stats-panel,
+.radar-queue-core-card,
+.radar-match-info-strip,
+.radar-action-btns,
+.radar-tip-subtle {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+@media (max-width: 960px) {
+  .radar-core-stage {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+  }
+}
+
+@media (max-width: 600px) {
+  .radar-card {
+    padding: 18px 12px;
+    border-radius: 16px;
+    overflow: hidden;
+  }
+  .radar-title {
+    font-size: 1.28rem;
+  }
+  .radar-sub {
+    font-size: 0.82rem;
+  }
+  .radar-visual {
+    width: min(220px, calc(100vw - 64px));
+    height: min(220px, calc(100vw - 64px));
+    margin: 0 auto;
+  }
+  .radar-queue-core-card {
+    padding: 12px;
+  }
+  .radar-timer-main-row {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .timer-digits {
+    font-size: 1.8rem;
+  }
+  .est-badge {
+    font-size: 0.68rem;
+    padding: 3px 8px;
+  }
+  .mode-seg-header {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .btn-radar-mode-segmented {
+    grid-template-columns: 1fr;
+  }
+  .seg-item {
+    white-space: normal;
+    text-align: center;
+    padding: 9px 10px;
+    font-size: 0.82rem;
+  }
+  .btn-instant-ai-btn,
+  .btn-cancel-queue {
+    height: auto;
+    min-height: 44px;
+    padding: 10px 12px;
+    font-size: 0.82rem;
+    white-space: normal;
+    text-align: center;
+  }
+  .radar-live-status-line,
+  .radar-tip-subtle {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+}

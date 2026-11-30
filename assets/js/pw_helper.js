@@ -25,68 +25,66 @@
   var meterFill = document.getElementById('pwFill');
   var meterLabel = document.getElementById('pwLabel');
 
-  if (!pwInput) return;
-
-  function updateRule(ruleName, isValid) {
-    if (!checklist) return;
-    var item = checklist.querySelector('[data-rule="' + ruleName + '"]');
-    if (item) {
-      item.classList.toggle('valid', isValid);
-    }
-  }
-
-  function calculateStrength(pw) {
-    if (!pw) return 0;
-    var score = 0;
-    if (pw.length >= 8) score += 25;
-    if (pw.length >= 12) score += 10;
-    if (/[a-z]/.test(pw) && /[A-Z]/.test(pw)) score += 25;
-    if (/[0-9]/.test(pw)) score += 20;
-    if (/[!@#$%^&*()_\-+=\[\]{};:,.<>?/~`|\\]/.test(pw)) score += 20;
-    return Math.min(100, score);
-  }
-
-  function checkPassword() {
-    var pw = pwInput.value;
-    var conf = confirmInput ? confirmInput.value : '';
-
-    if (meterBox) {
-      meterBox.style.display = pw.length > 0 ? 'block' : 'none';
-      var strength = calculateStrength(pw);
-      if (meterFill) {
-        meterFill.style.width = strength + '%';
-        meterFill.className = 'pw-strength-fill';
-        if (strength < 40) {
-          meterFill.classList.add('weak');
-          if (meterLabel) meterLabel.innerHTML = 'Độ mạnh: <span style="color:#ef4444;font-weight:600">Yếu</span>';
-        } else if (strength < 75) {
-          meterFill.classList.add('medium');
-          if (meterLabel) meterLabel.innerHTML = 'Độ mạnh: <span style="color:#f59e0b;font-weight:600">Trung bình</span>';
-        } else if (strength < 90) {
-          meterFill.classList.add('strong');
-          if (meterLabel) meterLabel.innerHTML = 'Độ mạnh: <span style="color:#10b981;font-weight:600">Mạnh</span>';
-        } else {
-          meterFill.classList.add('secure');
-          if (meterLabel) meterLabel.innerHTML = 'Độ mạnh: <span style="color:#06b6d4;font-weight:700">Siêu bảo mật 🛡️</span>';
-        }
+  if (pwInput) {
+    function updateRule(ruleName, isValid) {
+      if (!checklist) return;
+      var item = checklist.querySelector('[data-rule="' + ruleName + '"]');
+      if (item) {
+        item.classList.toggle('valid', isValid);
       }
     }
 
-    updateRule('len', pw.length >= 8 && pw.length <= 72);
-    updateRule('case', /[a-z]/.test(pw) && /[A-Z]/.test(pw));
-    updateRule('num_sym', /[0-9]/.test(pw) && /[!@#$%^&*()_\-+=\[\]{};:,.<>?/~`|\\]/.test(pw));
-
-    var oldPwInput = document.getElementById('mat_khau_cu');
-    if (oldPwInput) {
-      updateRule('diff', pw.length > 0 && pw !== oldPwInput.value);
+    function calculateStrength(pw) {
+      if (!pw) return 0;
+      var score = 0;
+      if (pw.length >= 8) score += 25;
+      if (pw.length >= 12) score += 10;
+      if (/[a-z]/.test(pw) && /[A-Z]/.test(pw)) score += 25;
+      if (/[0-9]/.test(pw)) score += 20;
+      if (/[!@#$%^&*()_\-+=\[\]{};:,.<>?/~`|\\]/.test(pw)) score += 20;
+      return Math.min(100, score);
     }
 
-    if (confirmInput) {
-      updateRule('match', conf.length > 0 && conf === pw);
-    }
-  }
+    function checkPassword() {
+      var pw = pwInput.value;
+      var conf = confirmInput ? confirmInput.value : '';
 
-  if (pwInput) {
+      if (meterBox) {
+        meterBox.style.display = pw.length > 0 ? 'block' : 'none';
+        var strength = calculateStrength(pw);
+        if (meterFill) {
+          meterFill.style.width = strength + '%';
+          meterFill.className = 'pw-strength-fill';
+          if (strength < 40) {
+            meterFill.classList.add('weak');
+            if (meterLabel) meterLabel.innerHTML = 'Độ mạnh: <span style="color:#ef4444;font-weight:600">Yếu</span>';
+          } else if (strength < 75) {
+            meterFill.classList.add('medium');
+            if (meterLabel) meterLabel.innerHTML = 'Độ mạnh: <span style="color:#f59e0b;font-weight:600">Trung bình</span>';
+          } else if (strength < 90) {
+            meterFill.classList.add('strong');
+            if (meterLabel) meterLabel.innerHTML = 'Độ mạnh: <span style="color:#10b981;font-weight:600">Mạnh</span>';
+          } else {
+            meterFill.classList.add('secure');
+            if (meterLabel) meterLabel.innerHTML = 'Độ mạnh: <span style="color:#06b6d4;font-weight:700">Siêu bảo mật 🛡️</span>';
+          }
+        }
+      }
+
+      updateRule('len', pw.length >= 8 && pw.length <= 72);
+      updateRule('case', /[a-z]/.test(pw) && /[A-Z]/.test(pw));
+      updateRule('num_sym', /[0-9]/.test(pw) && /[!@#$%^&*()_\-+=\[\]{};:,.<>?/~`|\\]/.test(pw));
+
+      var oldPwInput = document.getElementById('mat_khau_cu');
+      if (oldPwInput) {
+        updateRule('diff', pw.length > 0 && pw !== oldPwInput.value);
+      }
+
+      if (confirmInput) {
+        updateRule('match', conf.length > 0 && conf === pw);
+      }
+    }
+
     pwInput.addEventListener('input', checkPassword);
     if (confirmInput) confirmInput.addEventListener('input', checkPassword);
     var oldPwInput = document.getElementById('mat_khau_cu');
@@ -166,11 +164,14 @@
   var otpInput = document.getElementById('otp');
 
   if (otpExpireTimer) {
-    var remainSec = parseInt(otpExpireTimer.getAttribute('data-seconds'), 10) || 0;
-    var otpItv = setInterval(function () {
-      remainSec--;
+    var initRemain = Math.max(0, parseInt(otpExpireTimer.getAttribute('data-seconds'), 10) || 0);
+    var expireAtMs = Date.now() + initRemain * 1000;
+    var otpItv = null;
+
+    function capNhatOtpExpire() {
+      var remainSec = Math.max(0, Math.ceil((expireAtMs - Date.now()) / 1000));
       if (remainSec <= 0) {
-        clearInterval(otpItv);
+        if (otpItv) clearInterval(otpItv);
         otpExpireTimer.textContent = 'Đã hết hạn (00:00)';
         otpExpireTimer.classList.add('is-expired');
         if (otpExpireBadge) {
@@ -190,29 +191,44 @@
           otpExpireTimer.classList.add('is-warning');
         }
       }
-    }, 1000);
+    }
+
+    capNhatOtpExpire();
+    if (initRemain > 0) {
+      otpItv = setInterval(capNhatOtpExpire, 250);
+    }
   }
 
   var btnGuiLaiOtp = document.getElementById('btnGuiLaiOtp');
   if (btnGuiLaiOtp) {
-    var cdSec = parseInt(btnGuiLaiOtp.getAttribute('data-cooldown'), 10) || 0;
+    var initCd = Math.max(0, parseInt(btnGuiLaiOtp.getAttribute('data-cooldown'), 10) || 0);
+    var cdEndMs = Date.now() + initCd * 1000;
+    var cdItv = null;
+
+    function layCdCon() {
+      return Math.max(0, Math.ceil((cdEndMs - Date.now()) / 1000));
+    }
+
     btnGuiLaiOtp.addEventListener('click', function (e) {
-      if (cdSec > 0) {
+      if (layCdCon() > 0) {
         e.preventDefault();
       }
     });
 
-    if (cdSec > 0) {
-      var cdItv = setInterval(function () {
-        cdSec--;
-        if (cdSec <= 0) {
-          clearInterval(cdItv);
-          btnGuiLaiOtp.classList.remove('is-disabled');
-          btnGuiLaiOtp.textContent = 'Gửi lại mã OTP';
-        } else {
-          btnGuiLaiOtp.textContent = 'Gửi lại mã sau (' + cdSec + 's)';
-        }
-      }, 1000);
+    function capNhatCooldown() {
+      var cdSec = layCdCon();
+      if (cdSec <= 0) {
+        if (cdItv) clearInterval(cdItv);
+        btnGuiLaiOtp.classList.remove('is-disabled');
+        btnGuiLaiOtp.textContent = 'Gửi lại mã OTP';
+      } else {
+        btnGuiLaiOtp.textContent = 'Gửi lại mã sau (' + cdSec + 's)';
+      }
+    }
+
+    if (initCd > 0) {
+      capNhatCooldown();
+      cdItv = setInterval(capNhatCooldown, 250);
     }
   }
 })();

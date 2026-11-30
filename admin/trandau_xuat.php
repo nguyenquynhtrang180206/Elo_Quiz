@@ -202,7 +202,7 @@ $dongTran = static function (array $r) use ($nguongGiay): array {
     else { $tl = ''; }
     return [
         'ma' => (int) $r['MaTran'], 'mon' => $r['TenMon'], 'kythi' => $r['TenLoaiKT'], 'nguoi' => (string) $r['nguoi'],
-        'tt' => $r['TrangThai'], 'canhbao' => (string) $nhan, 'lydo' => (string) $r['LyDoKetThuc'],
+        'tt' => $r['TrangThai'], 'canhbao' => (string) $nhan, 'lydo' => TranDauGiamSat::lyDoHienThi($r['LyDoKetThuc']),
         'bd' => $r['ThoiGianBatDau'] ? date('d/m/Y H:i:s', strtotime($r['ThoiGianBatDau'])) : '',
         'kt' => $r['ThoiGianKetThuc'] ? date('d/m/Y H:i:s', strtotime($r['ThoiGianKetThuc'])) : '',
         'tl' => $tl, '_bt' => $nhan !== null,

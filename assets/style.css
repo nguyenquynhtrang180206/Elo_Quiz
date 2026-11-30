@@ -51,7 +51,7 @@ html.cosmic-on body { background:transparent; }
 
 /* Giữ footer sát đáy màn hình khi trang ngắn */
 body { display:flex; flex-direction:column; min-height:100vh; min-height:100dvh; }
-body > main.container { flex:1 0 auto; width:100%; }
+body > main.container { flex:1 0 auto; width:100%; max-width:100%; min-width:0; }
 body > header, body > footer { flex:none; }
 
 /* Thẻ nội dung */
@@ -885,6 +885,12 @@ label { display:block; margin:10px 0 4px; font-weight:600; color:var(--light-cya
   .card { padding:14px 12px; border-radius:12px; }
   table { display:block; width:100%; overflow-x:auto; -webkit-overflow-scrolling:touch; }
   .fx-toggle { right:10px; bottom:10px; padding:5px 10px; font-size:11.5px; opacity:.85; }
+}
+@media (max-width:480px) {
+  .topnav .container { padding:8px 8px; gap:6px 6px; }
+  .topnav .nav-giua { gap:4px; justify-content:space-between; }
+  .topnav .nav-giua a { padding:5px 7px; font-size:11.5px; }
+  .topnav .phai a, .topnav .phai .nav-drop-btn { padding:5px 8px; font-size:11.5px; }
 }
 @media (prefers-reduced-motion:reduce) {
   *, *::before, *::after { animation-duration:.001ms !important; transition-duration:.001ms !important; }

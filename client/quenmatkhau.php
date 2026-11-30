@@ -355,7 +355,7 @@ require __DIR__ . '/layout/header.php';
           </a>
         </p>
       </form>
-      <script src="<?= e(BASE_URL) ?>/assets/js/pw_helper.js"></script>
+      <script src="<?= e(BASE_URL) ?>/assets/js/pw_helper.js?v=<?= (int) @filemtime(__DIR__ . '/../assets/js/pw_helper.js') ?>"></script>
 
     <!-- Hoàn tất -->
     <?php elseif ($buoc === 3): ?>

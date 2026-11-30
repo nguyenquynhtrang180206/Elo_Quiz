@@ -196,7 +196,7 @@ require __DIR__ . '/layout/header.php';
           <a href="<?= e(BASE_URL) ?>/client/dangnhap.php?huy_2fa=1" class="link-quen-mk">← Quay lại đăng nhập tài khoản khác</a>
         </p>
       </form>
-      <script src="<?= e(BASE_URL) ?>/assets/js/pw_helper.js"></script>
+      <script src="<?= e(BASE_URL) ?>/assets/js/pw_helper.js?v=<?= (int) @filemtime(__DIR__ . '/../assets/js/pw_helper.js') ?>"></script>
 
     <?php else: ?>
       <!-- Form đăng nhập chung -->
@@ -226,7 +226,7 @@ require __DIR__ . '/layout/header.php';
 
         <p><button type="submit" class="btn">Đăng nhập</button></p>
       </form>
-      <script src="<?= e(BASE_URL) ?>/assets/js/pw_helper.js"></script>
+      <script src="<?= e(BASE_URL) ?>/assets/js/pw_helper.js?v=<?= (int) @filemtime(__DIR__ . '/../assets/js/pw_helper.js') ?>"></script>
 
       <p>Chưa có tài khoản? <a href="<?= e(BASE_URL) ?>/client/dangky.php">Đăng ký ngay</a></p>
       <p>Quên mật khẩu? <a href="<?= e(BASE_URL) ?>/client/quenmatkhau.php">Khôi phục mật khẩu</a></p>

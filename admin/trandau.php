@@ -434,7 +434,7 @@ require __DIR__ . '/layout/header.php';
                 <?php if ($nhan !== null): ?>
                   <span class="td-tt-phu td-tt-co">&#9888; <?= e($nhan) ?></span>
                 <?php elseif (!empty($r['LyDoKetThuc'])): ?>
-                  <span class="td-tt-phu"><?= e($r['LyDoKetThuc']) ?></span>
+                  <span class="td-tt-phu"><?= e(TranDauGiamSat::lyDoHienThi($r['LyDoKetThuc'])) ?></span>
                 <?php endif; ?>
               </td>
 

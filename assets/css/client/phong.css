@@ -2271,3 +2271,132 @@
     min-width: calc(50% - 6px);
   }
 }
+
+/* Chuẩn hóa hiển thị Phòng thi đấu 1v1 trên điện thoại (chống chồng chéo và tràn ngang) */
+.phong-container,
+.arena-match-header,
+.arena-combat-stage,
+.combat-fighter,
+.fighter-podium,
+.bar-container,
+.sabotage-deck-container,
+.sabotage-deck-header,
+.sabotage-cards-row,
+.arena-question-console,
+.quiz-content-area,
+.waiting-prompt {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+@media (max-width: 900px) {
+  .arena-combat-stage {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .baron-alert-banner {
+    position: static;
+    top: auto;
+    left: auto;
+    transform: none;
+    width: 100%;
+    max-width: 100%;
+    justify-content: center;
+    text-align: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 8px 12px;
+    border-radius: 12px;
+    font-size: 0.74rem;
+    line-height: 1.35;
+    box-sizing: border-box;
+  }
+}
+
+@media (max-width: 640px) {
+  .phong-container {
+    gap: 12px;
+    padding: 0;
+  }
+  .arena-match-header {
+    border-radius: 14px;
+    padding: 10px 12px;
+    gap: 8px;
+  }
+  .arena-combat-stage {
+    padding: 12px 10px;
+    border-radius: 14px;
+  }
+  .fighter-podium {
+    gap: 10px;
+  }
+  .fighter-avatar-box {
+    width: 52px;
+    height: 52px;
+  }
+  .player-handle {
+    font-size: 0.9rem;
+  }
+  .champ-label {
+    font-size: 0.74rem;
+  }
+  .bar-label-row {
+    font-size: 0.72rem;
+    gap: 6px;
+  }
+  .sabotage-deck-container {
+    padding: 10px;
+    gap: 8px;
+  }
+  .sabotage-deck-header {
+    width: 100%;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .deck-title {
+    font-size: 0.72rem;
+    white-space: normal;
+  }
+  .rage-bar-outer {
+    width: 72px;
+  }
+  .sabotage-cards-row {
+    width: 100%;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .sabotage-action-btn {
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 8px 4px;
+    gap: 4px;
+  }
+  .btn-sb-icon {
+    font-size: 1.2rem;
+  }
+  .btn-sb-name {
+    font-size: 0.72rem;
+    line-height: 1.2;
+    text-align: center;
+  }
+  .btn-sb-tip,
+  .btn-sb-cost,
+  .btn-sb-key {
+    display: none;
+  }
+  .waiting-prompt {
+    padding: 18px 8px;
+  }
+  .waiting-prompt h3,
+  .waiting-prompt p {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+    text-align: center;
+    line-height: 1.4;
+  }
+}
