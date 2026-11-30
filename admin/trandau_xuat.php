@@ -152,7 +152,7 @@ if ($coBd) {
         $tuD  = DateTime::createFromFormat('!Y-m-d', (string) ($_POST['bd_tu'] ?? ''));
         $denD = DateTime::createFromFormat('!Y-m-d', (string) ($_POST['bd_den'] ?? ''));
         if (!$tuD || !$denD) { loi_xuat('Hãy chọn đủ "Từ ngày" và "Đến ngày" cho biểu đồ.'); }
-        if ($tuD > $denD) { [$tuD, $denD] = [$denD, $tuD]; }
+        if ($tuD > $denD) { loi_xuat('"Từ ngày" không được sau "Đến ngày" (biểu đồ theo ngày).'); }
     }
     if ($tuD->diff($denD)->days > 365) { loi_xuat('Biểu đồ theo ngày chỉ chọn tối đa 366 ngày.'); }
     $st = $pdo->prepare(

@@ -47,7 +47,7 @@ if ($ngayMode) {
         $tuD  = DateTime::createFromFormat('!Y-m-d', (string) ($_GET['tu'] ?? ''));
         $denD = DateTime::createFromFormat('!Y-m-d', (string) ($_GET['den'] ?? ''));
         if (!$tuD || !$denD) { $loiNgay('Hãy chọn đủ "Từ ngày" và "Đến ngày".'); }
-        if ($tuD > $denD) { [$tuD, $denD] = [$denD, $tuD]; }
+        if ($tuD > $denD) { $loiNgay('"Từ ngày" không được sau "Đến ngày".'); }
         if ($tuD->diff($denD)->days > 365) { $loiNgay('Chỉ chọn được tối đa 366 ngày.'); }
     }
     $tuS = $tuD->format('Y-m-d');

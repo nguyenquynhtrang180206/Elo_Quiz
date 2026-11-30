@@ -72,7 +72,7 @@ $nhipLoi  = array_sum(array_column($nhip, 'loi'));
 $ngayCu   = date('Y-m-d', strtotime('-' . NhatKy::GIU_THANG . ' months'));   // nhật ký chỉ giữ GIU_THANG tháng nên không chọn xa hơn
 $coCau  = NhatKy::coCau30Ngay($pdo);
 
-// ---- Danh sách có phân trang (20 dòng/trang, có hiển thị tổng số) ----
+// ---- Danh sách có phân trang (10 dòng/trang, có hiển thị tổng số) ----
 $st = $pdo->prepare("SELECT COUNT(*) FROM NHATKYQUANTRI n JOIN ADMIN a ON a.MaAdmin = n.MaAdmin $where");
 $st->execute($tham);
 $p = new Paginator((int) $st->fetchColumn(), 10);
@@ -251,21 +251,22 @@ require __DIR__ . '/layout/header.php';
     </div>
 
 
-    <form method="get" action="" class="nk-loc">
+    <form method="get" action="" class="nk-loc" novalidate>
       <?php if ($sx === 'asc'): ?><input type="hidden" name="sx" value="asc"><?php endif; ?>
       <?php if ($nhom !== ''): ?><input type="hidden" name="nhom" value="<?= e($nhom) ?>"><?php endif; ?>
       <label class="nk-tim-o">
         <?= $svg('tim', 18) ?>
         <input type="search" name="q" value="<?= e($q) ?>" placeholder="Tìm theo hành động, đối tượng, mô tả..." aria-label="Tìm kiếm" autocomplete="off">
       </label>
-      <select name="hd" aria-label="Hành động" onchange="this.form.submit()">
+      <select name="hd" aria-label="Hành động" onchange="this.form.requestSubmit()">
         <option value="">Tất cả hành động</option>
         <?php foreach ($dsHanhDong as $h): ?>
           <option value="<?= e($h) ?>"<?= $hd === $h ? ' selected' : '' ?>><?= e($h) ?></option>
         <?php endforeach; ?>
       </select>
-      <label class="nk-ngay">Từ <input type="date" name="tu" value="<?= e($tu) ?>" onchange="this.form.submit()"></label>
-      <label class="nk-ngay">đến <input type="date" name="den" value="<?= e($den) ?>" onchange="this.form.submit()"></label>
+      <label class="nk-ngay">Từ <input type="date" name="tu" value="<?= e($tu) ?>" max="<?= e($den !== '' ? $den : date('Y-m-d')) ?>"></label>
+      <label class="nk-ngay">đến <input type="date" name="den" value="<?= e($den) ?>"<?= $tu !== '' ? ' min="' . e($tu) . '"' : '' ?> max="<?= e(date('Y-m-d')) ?>"></label>
+      <span id="nkLoiNgay" role="alert" hidden style="flex-basis:100%;margin:-4px 0 0;color:#d6293e;font-size:13px;font-weight:600"></span>
       <a class="nk-nut nk-nut-chinh" href="?"><?= $svg('datlai', 18) ?>Đặt lại</a>
     </form>
 

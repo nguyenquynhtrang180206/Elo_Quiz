@@ -167,10 +167,38 @@
       .then(function (j) { if (lan === soLanTai && !hop.hidden) { veXem(j); } })
       .catch(function (err) { if (lan === soLanTai) { xem.textContent = ''; xem.appendChild(el('p', 'tx-ghichu', err.message)); } });
   }
+  // Chặn chọn ngược "Từ ngày" sau "Đến ngày" của biểu đồ theo ngày. Đang gõ dở năm thì chưa kiểm tra và chưa xem trước.
+  var oBdTu = form.querySelector('input[name="bd_tu"]'), oBdDen = form.querySelector('input[name="bd_den"]');
+  var homNayBd = oBdTu ? (oBdTu.getAttribute('max') || '') : '';
+  function ngayDu(v) { return v !== '' && parseInt(v.slice(0, 4), 10) >= 2000; }
+  function datGioiHan(o, thuoc, giaTri) { if (o[thuoc] !== giaTri) { o[thuoc] = giaTri; } }
+  function dongBoNgay() {   // chỉ gọi khi rời ô: đổi min/max lúc đang gõ làm trình duyệt mất phần năm đang gõ dở
+    if (!oBdTu || !oBdDen) { return; }
+    datGioiHan(oBdDen, 'min', ngayDu(oBdTu.value) ? oBdTu.value : '');
+    datGioiHan(oBdTu, 'max', ngayDu(oBdDen.value) ? oBdDen.value : homNayBd);
+  }
+  // Trả về câu báo lỗi, hoặc '' nếu hợp lệ. khiGui = true thì ngày gõ dở cũng bị coi là lỗi.
+  function loiNgayBd(khiGui) {
+    if (!oBdTu || !oBdDen || radio('bd_khoang') !== 'tuychon') { return ''; }
+    var a = oBdTu.value, b = oBdDen.value;
+    if (khiGui && ((a !== '' && !ngayDu(a)) || (b !== '' && !ngayDu(b)))) { return 'Hãy nhập đủ ngày, tháng và năm (4 chữ số) cho biểu đồ.'; }
+    if (ngayDu(a) && ngayDu(b) && a > b) { return '"Từ ngày" không được sau "Đến ngày" (biểu đồ theo ngày).'; }
+    return '';
+  }
   form.addEventListener('input', function (e) {
-    if (e.target.type === 'date') { var r = form.querySelector('input[name="bd_khoang"][value="tuychon"]'); if (r) { r.checked = true; } }
+    if (e.target.type === 'date') {
+      var r = form.querySelector('input[name="bd_khoang"][value="tuychon"]'); if (r) { r.checked = true; }
+      bao(loiNgayBd(false));
+    }
   });
-  form.addEventListener('change', function () { clearTimeout(hen); hen = setTimeout(xemTruoc, 250); });
+  form.addEventListener('focusout', function (e) { if (e.target.type === 'date') { dongBoNgay(); } });
+  form.addEventListener('change', function (e) {
+    clearTimeout(hen);
+    if (e.target.name === 'bd_khoang') { bao(loiNgayBd(false)); }   // đổi sang 7/30/90 ngày thì xóa lời báo cũ
+    if (e.target.type === 'date' && loiNgayBd(true)) { return; }   // gõ dở hoặc chọn ngược: chưa xem trước
+    hen = setTimeout(xemTruoc, 250);
+  });
+  dongBoNgay();
 
   function taoFile(fd, dinhDang) {
     fd.set('dinhdang', dinhDang);
@@ -195,6 +223,8 @@
     var dungDs = form.querySelector('input[name="noidung[]"][value="ds"]:checked') || form.querySelector('input[name="noidung[]"][value="batthuong"]:checked');
     if (dungDs && !form.querySelector('input[name="truong[]"]:checked')) { bao('Hãy chọn ít nhất một cột cho danh sách trận.'); return; }
 
+    var loiNgay = loiNgayBd(true);
+    if (loiNgay) { bao(loiNgay); return; }
     ok.disabled = true; ok.textContent = 'Đang chuẩn bị...';
     // Ảnh biểu đồ: lấy số liệu theo ngày từ máy chủ rồi vẽ canvas, gửi kèm dạng JPEG
     var layAnh = form.querySelector('input[name="noidung[]"][value="bieudo"]:checked')

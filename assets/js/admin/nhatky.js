@@ -538,3 +538,69 @@
     });
   });
 })();
+
+// Bộ lọc ngày: chặn chọn ngược "Từ" sau "đến". Báo ngay tại chỗ khi bấm Enter hoặc đổi ngày, không tải lại trang.
+// Gõ bàn phím thì KHÔNG tự lọc và KHÔNG đổi min/max khi đang gõ (đổi giữa chừng làm trình duyệt mất phần đang gõ dở);
+// chỉ lọc khi bấm Enter, hoặc ngay sau khi chọn ngày bằng lịch.
+(function () {
+  'use strict';
+  var form = document.querySelector('.nk-loc');
+  if (!form) { return; }
+  var oTu = form.elements['tu'], oDen = form.elements['den'];
+  var tb = document.getElementById('nkLoiNgay');
+  if (!oTu || !oDen || !tb) { return; }
+  var homNay = oDen.getAttribute('max') || '';
+  var hen = null;
+  var dangGo = false;            // true = người dùng đang gõ bằng bàn phím
+
+  function dayDu(v) { return v !== '' && parseInt(v.slice(0, 4), 10) >= 2000; }   // năm đã gõ đủ 4 chữ số
+
+  function datGioiHan(o, thuoc, giaTri) { if (o[thuoc] !== giaTri) { o[thuoc] = giaTri; } }
+  function dongBo() {            // cập nhật giới hạn trên lịch; chỉ gọi khi rời ô, không gọi lúc đang gõ
+    datGioiHan(oDen, 'min', dayDu(oTu.value) ? oTu.value : '');
+    datGioiHan(oTu, 'max', dayDu(oDen.value) ? oDen.value : homNay);
+  }
+  function baoLoi(chu) {
+    tb.textContent = chu;
+    tb.hidden = !chu;
+    oTu.style.borderColor = chu ? '#d6293e' : '';
+    oDen.style.borderColor = chu ? '#d6293e' : '';
+  }
+  // Kiểm tra khi đang gõ: chỉ báo khi cả hai ngày đã đủ mà bị ngược; gõ dở thì không báo
+  function kiemTraSom() {
+    if (dayDu(oTu.value) && dayDu(oDen.value) && oTu.value > oDen.value) {
+      baoLoi('"Từ ngày" không được sau "Đến ngày". Hãy chọn lại.');
+      return false;
+    }
+    baoLoi('');
+    return true;
+  }
+  // Kiểm tra khi gửi (Enter): ngày gõ dở cũng không cho gửi
+  function kiemTraGui() {
+    if ((oTu.value !== '' && !dayDu(oTu.value)) || (oDen.value !== '' && !dayDu(oDen.value))) {
+      baoLoi('Hãy nhập đủ ngày, tháng và năm (4 chữ số).');
+      return false;
+    }
+    return kiemTraSom();
+  }
+
+  form.addEventListener('submit', function (e) {
+    clearTimeout(hen);
+    if (!kiemTraGui()) { e.preventDefault(); }
+  });
+  [oTu, oDen].forEach(function (o) {
+    o.addEventListener('pointerdown', function () { dangGo = false; });   // bấm chuột/lịch: không còn là gõ phím
+    o.addEventListener('keydown', function (e) {
+      if (e.key !== 'Enter' && e.key !== 'Tab' && e.key !== 'Shift') { dangGo = true; }
+    });
+    o.addEventListener('input', function () { clearTimeout(hen); kiemTraSom(); });
+    o.addEventListener('change', function () {
+      clearTimeout(hen);
+      if (dangGo) { return; }                                   // đang gõ phím: chờ Enter, không tự lọc
+      if (!kiemTraSom()) { return; }
+      if (o.value !== '' && !dayDu(o.value)) { return; }
+      hen = setTimeout(function () { form.requestSubmit(); }, 300);   // chọn bằng lịch: lọc ngay
+    });
+    o.addEventListener('blur', function () { dangGo = false; dongBo(); });
+  });
+})();
